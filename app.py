@@ -127,22 +127,32 @@ def register():
         mobile = request.form.get("mobile", "").strip()
         password = request.form.get("password", "")
         consent = request.form.get("biometric_consent")
+        descriptor_text = request.form.get("face_descriptor", "")
+        try:
+            import json
+            descriptor = json.loads(descriptor_text) if descriptor_text else None
+        except (TypeError, ValueError):
+            descriptor = None
+
         if not all([reg_no, name, mobile, password]) or consent != "yes":
             flash("Complete all fields and agree to face-data processing to continue.", "error")
+            return redirect(url_for("register"))
+        if not valid_descriptor(descriptor):
+            flash("Your face was not captured. Allow the camera, keep your face clearly visible, and wait for Face captured successfully before registering.", "error")
             return redirect(url_for("register"))
         try:
             db_request("POST", "students", json=[{
                 "reg_no": reg_no, "name": name, "mobile": mobile,
                 "password_hash": generate_password_hash(password),
                 "biometric_consent": True,
+                "face_descriptor": descriptor,
                 "whatsapp_opt_in": request.form.get("whatsapp_opt_in") == "yes"
             }])
-            flash("Registration successful. Please log in.", "success")
+            flash("Registration and face registration completed successfully. Please log in.", "success")
             return redirect(url_for("login"))
         except Exception as exc:
             flash(str(exc), "error")
     return render_template("register.html")
-
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -197,10 +207,6 @@ def update_whatsapp_consent():
     return redirect(url_for("student_dashboard"))
 
 
-@app.route("/enroll-face")
-@student_required
-def enroll_face():
-    return render_template("face_camera.html", mode="enroll", student_name=session.get("name"))
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
@@ -217,20 +223,22 @@ def admin_login():
 @app.route("/admin")
 @admin_required
 def admin_dashboard():
+    today = india_now().strftime("%Y-%m-%d")
+    students, attendance, absent_students, present_students = [], [], [], []
     try:
         students = db_request("GET", "students", params={
-            "select": "reg_no,name,mobile,created_at,face_descriptor,whatsapp_opt_in", "order": "created_at.desc"
+            "select": "reg_no,name,mobile,created_at,face_descriptor,whatsapp_opt_in", "order": "created_at.desc", "limit": "2000"
         })
         attendance = db_request("GET", "attendance", params={
-            "select": "id,reg_no,name,date,time,status,method", "order": "date.desc,time.desc", "limit": "100"
+            "select": "id,reg_no,name,date,time,status,method", "order": "date.desc,time.desc", "limit": "2000"
         })
         for student in students:
             student["face_registered"] = bool(student.pop("face_descriptor", None))
-        today = india_now().strftime("%Y-%m-%d")
         present_rows = db_request("GET", "attendance", params={
             "select": "reg_no", "date": f"eq.{today}", "status": "eq.Present", "limit": "2000"
         })
         present_reg_nos = {row["reg_no"] for row in present_rows}
+        present_students = [st for st in students if st["reg_no"] in present_reg_nos]
         absent_students = [st for st in students if st["reg_no"] not in present_reg_nos]
         sent_rows = db_request("GET", "whatsapp_notifications", params={
             "select": "reg_no,status", "date": f"eq.{today}", "status": "eq.sent", "limit": "2000"
@@ -238,13 +246,11 @@ def admin_dashboard():
         already_notified = {row["reg_no"] for row in sent_rows}
         for st in absent_students:
             st["notification_sent"] = st["reg_no"] in already_notified
-
     except Exception as exc:
-        students, attendance = [], []
         flash(str(exc), "error")
     return render_template("admin.html", students=students, attendance=attendance,
-                           absent_students=absent_students, today=today)
-
+                           absent_students=absent_students, present_students=present_students,
+                           today=today, present_count=len(present_students), absent_count=len(absent_students))
 
 @app.route("/admin/scan")
 @admin_required
@@ -252,23 +258,6 @@ def admin_scan():
     return render_template("face_camera.html", mode="recognize", student_name=None)
 
 
-@app.route("/api/face/enroll", methods=["POST"])
-@student_required
-def api_face_enroll():
-    payload = request.get_json(silent=True) or {}
-    descriptor = payload.get("descriptor")
-    if not valid_descriptor(descriptor):
-        return jsonify(ok=False, message="Face data was not valid. Keep your face visible and try again."), 400
-    try:
-        rows = db_request("GET", "students", params={
-            "select": "biometric_consent", "reg_no": f"eq.{session['reg_no']}", "limit": "1"
-        })
-        if not rows or not rows[0].get("biometric_consent"):
-            return jsonify(ok=False, message="Biometric consent is required before face registration."), 403
-        db_request("PATCH", "students", params={"reg_no": f"eq.{session['reg_no']}"}, json={"face_descriptor": descriptor})
-        return jsonify(ok=True, message="Face registered successfully! You can now use the admin scanner.")
-    except Exception as exc:
-        return jsonify(ok=False, message=str(exc)), 500
 
 
 @app.route("/api/face/recognize", methods=["POST"])
@@ -280,7 +269,7 @@ def api_face_recognize():
         return jsonify(ok=False, recognized=False, message="No clear face detected. Look at the camera."), 400
     try:
         students = db_request("GET", "students", params={
-            "select": "reg_no,name,face_descriptor,biometric_consent", "biometric_consent": "eq.true", "limit": "1000"
+            "select": "reg_no,name,face_descriptor,biometric_consent", "biometric_consent": "eq.true", "limit": "2000"
         })
         best_student, best_distance = None, float("inf")
         for student in students:
@@ -322,27 +311,6 @@ def api_face_recognize():
         return jsonify(ok=False, recognized=False, message=str(exc)), 500
 
 
-@app.route("/admin/attendance", methods=["POST"])
-@admin_required
-def mark_attendance():
-    reg_no = request.form.get("reg_no", "").strip()
-    if not reg_no:
-        flash("Enter a register number.", "error")
-        return redirect(url_for("admin_dashboard"))
-    try:
-        rows = db_request("GET", "students", params={"select": "reg_no,name", "reg_no": f"eq.{reg_no}", "limit": "1"})
-        if not rows:
-            flash("Student not found.", "error")
-        else:
-            now = india_now()
-            db_request("POST", "attendance", json=[{
-                "reg_no": reg_no, "name": rows[0]["name"], "date": now.strftime("%Y-%m-%d"),
-                "time": now.strftime("%H:%M:%S"), "status": "Present", "method": "Admin"
-            }])
-            flash("Attendance marked Present.", "success")
-    except Exception as exc:
-        flash(f"Could not record attendance: {exc}", "error")
-    return redirect(url_for("admin_dashboard"))
 
 
 @app.route("/admin/notify-absent", methods=["POST"])

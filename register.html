@@ -1,1 +1,106 @@
-{% extends "base.html" %}{% block content %}<section class="panel"><h1>Student registration</h1><form method="post"><label>Full name<input name="name" required></label><label>Register number<input name="reg_no" required></label><label>Mobile number<input name="mobile" required placeholder="+91..."></label><label>Password<input type="password" name="password" minlength="8" required></label><label class="consent"><input type="checkbox" name="biometric_consent" value="yes" required> I understand and consent to the processing of my student account data for attendance management.</label><label class="consent"><input type="checkbox" name="whatsapp_opt_in" value="yes"> I agree to receive attendance-related WhatsApp messages from NexAttend / my institution, including absence notifications. I can withdraw this permission later.</label><button class="btn">Register</button></form></section>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<section class="panel register-panel">
+  <span class="eyebrow">CREATE YOUR STUDENT ACCOUNT</span>
+  <h1>Student registration</h1>
+  <p class="muted">Your face is captured and saved with your student details during this registration.</p>
+  <form method="post" id="registrationForm">
+    <div class="form-grid">
+      <label>Full name<input name="name" autocomplete="name" required></label>
+      <label>Register number<input name="reg_no" required></label>
+      <label>Mobile number<input name="mobile" type="tel" placeholder="+91 9876543210" required></label>
+      <label>Password<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+    </div>
+
+    <div class="registration-camera panel">
+      <h2>Face verification</h2>
+      <p class="muted">Allow camera access. Keep only your face in the frame. NexAttend will detect and capture your face automatically.</p>
+      <div class="camera-view registration-camera-view">
+        <video id="registrationVideo" autoplay muted playsinline></video>
+        <div class="face-guide"><span></span></div>
+        <div class="camera-chip" id="registrationCameraChip">CAMERA OFF</div>
+      </div>
+      <div class="camera-status" id="registrationStatus" role="status">Loading face detection models…</div>
+      <div class="camera-result" id="registrationResult" hidden></div>
+      <button class="btn secondary" type="button" id="startRegistrationCamera">Start Face Detection</button>
+      <input type="hidden" name="face_descriptor" id="faceDescriptor">
+    </div>
+
+    <label class="consent"><input type="checkbox" name="biometric_consent" value="yes" required> I consent to my face data being processed and stored for attendance. I understand I can contact the institution about its retention and deletion policy.</label>
+    <label class="consent"><input type="checkbox" name="whatsapp_opt_in" value="yes"> I agree to receive attendance-related WhatsApp messages, including absence notifications. I can withdraw this permission later.</label>
+    <button class="btn" id="registerSubmit" type="submit" disabled>Complete Registration</button>
+    <p class="muted" id="submitHint">Face capture is required before registration can be completed.</p>
+  </form>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+(() => {
+  const video = document.getElementById('registrationVideo');
+  const status = document.getElementById('registrationStatus');
+  const chip = document.getElementById('registrationCameraChip');
+  const start = document.getElementById('startRegistrationCamera');
+  const hidden = document.getElementById('faceDescriptor');
+  const submit = document.getElementById('registerSubmit');
+  const hint = document.getElementById('submitHint');
+  const form = document.getElementById('registrationForm');
+  const modelUrl = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+  let stream = null, timer = null, ready = false, busy = false, stableFrames = 0;
+  function message(text, type='info') { status.textContent = text; status.className = 'camera-status ' + type; }
+  async function loadModels() {
+    try {
+      if (!window.faceapi) throw new Error('Face detection library did not load. Refresh and try again.');
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+        faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
+        faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl)
+      ]);
+      ready = true;
+      message('Face detector ready. Select Start Face Detection.', 'good');
+      start.disabled = false;
+    } catch (e) { message(e.message || 'Could not load face detector models.', 'bad'); }
+  }
+  async function detect() {
+    if (busy || !ready || !stream || video.readyState < 2 || hidden.value) return;
+    busy = true;
+    try {
+      const found = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({inputSize:320, scoreThreshold:0.5})).withFaceLandmarks().withFaceDescriptor();
+      if (!found) { stableFrames = 0; message('Looking for your face. Move into the oval and face the camera.', 'info'); return; }
+      stableFrames += 1;
+      message(`Face detected. Hold still… ${Math.min(stableFrames, 3)}/3`, 'good');
+      if (stableFrames >= 3) {
+        hidden.value = JSON.stringify(Array.from(found.descriptor));
+        submit.disabled = false;
+        hint.textContent = 'Face captured. Complete the form to save your student account and face profile together.';
+        message('✓ Face captured successfully. You can complete registration now.', 'good');
+        chip.textContent = 'FACE CAPTURED';
+        if (timer) clearInterval(timer);
+        timer = null;
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        video.srcObject = null;
+        start.disabled = true;
+      }
+    } catch (e) { message('Face detection error: ' + (e.message || 'Please try again.'), 'bad'); }
+    finally { busy = false; }
+  }
+  start.disabled = true;
+  start.addEventListener('click', async () => {
+    if (!ready) return;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+      video.srcObject = stream;
+      await video.play();
+      chip.textContent = 'CAMERA LIVE';
+      start.disabled = true;
+      message('Camera is live. Keep your face centered and hold still.', 'good');
+      timer = setInterval(detect, 700);
+    } catch (e) { message('Camera could not start. Allow camera permission and use HTTPS.', 'bad'); }
+  });
+  form.addEventListener('submit', e => {
+    if (!hidden.value) { e.preventDefault(); message('Face capture is required before registration.', 'bad'); }
+  });
+  window.addEventListener('beforeunload', () => { if (timer) clearInterval(timer); if (stream) stream.getTracks().forEach(t => t.stop()); });
+  loadModels();
+})();
+</script>
+{% endblock %}
