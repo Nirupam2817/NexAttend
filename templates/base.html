@@ -4,78 +4,115 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}NexAttend{% endblock %}</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>{% block title %}NexAttend | Smart Attendance{% endblock %}</title>
 
     <link rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 
 <body>
 
 <header class="navbar">
+
     <a href="{{ url_for('index') }}" class="brand">
-        <span class="brand-icon"><i class="fa-solid fa-fingerprint"></i></span>
+        <span class="brand-icon">
+            <i class="fa-solid fa-fingerprint"></i>
+        </span>
+
         <span>Nex<span class="red-text">Attend</span></span>
     </a>
 
     <nav class="nav-links">
+
         <a href="{{ url_for('index') }}">
-            <i class="fa-solid fa-house"></i> Home
+            <i class="fa-solid fa-house"></i>
+            Home
         </a>
 
         <a href="{{ url_for('register') }}">
-            <i class="fa-solid fa-user-plus"></i> Register
+            <i class="fa-solid fa-user-plus"></i>
+            Register
         </a>
 
         <a href="{{ url_for('login') }}">
-            <i class="fa-solid fa-user-graduate"></i> Student Login
+            <i class="fa-solid fa-user-graduate"></i>
+            Student Login
         </a>
 
         <a href="{{ url_for('admin_login') }}">
-            <i class="fa-solid fa-shield-halved"></i> Admin
+            <i class="fa-solid fa-shield-halved"></i>
+            Admin
         </a>
 
+        {% if session.get('role') %}
         <a href="{{ url_for('logout') }}" class="logout-link">
-            <i class="fa-solid fa-right-from-bracket"></i> Logout
+            <i class="fa-solid fa-right-from-bracket"></i>
+            Logout
         </a>
+        {% endif %}
+
     </nav>
+
 </header>
+
 
 <main class="main-container">
 
     {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="flash-container">
-                {% for category, message in messages %}
-                    <div class="flash-message {{ category }}">
-                        <i class="fa-solid
-                        {% if category == 'success' %}fa-circle-check
-                        {% else %}fa-circle-exclamation{% endif %}"></i>
 
-                        {% if category == 'error' %}
-                            Something went wrong. Please check your details or try again later.
+        {% if messages %}
+
+            <div class="flash-container">
+
+                {% for category, message in messages %}
+
+                    <div class="flash-message {{ category }}">
+
+                        {% if category == 'success' %}
+                            <i class="fa-solid fa-circle-check"></i>
                         {% else %}
-                            {{ message }}
+                            <i class="fa-solid fa-circle-exclamation"></i>
                         {% endif %}
+
+                        <span>{{ message }}</span>
+
                     </div>
+
                 {% endfor %}
+
             </div>
+
         {% endif %}
+
     {% endwith %}
+
 
     {% block content %}{% endblock %}
 
 </main>
 
+
 <footer class="footer">
-    <p>© 2026 <span class="red-text">NexAttend</span></p>
+
+    <div class="footer-logo">
+        <i class="fa-solid fa-fingerprint"></i>
+        Nex<span class="red-text">Attend</span>
+    </div>
+
     <p>Smart Attendance Management System</p>
+
+    <p>© 2026 NexAttend. All rights reserved.</p>
+
 </footer>
+
 
 </body>
 </html>
