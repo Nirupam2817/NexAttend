@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexAttend | Smart Attendance</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #071b17;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 25px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #24483d;
+        }
+
+        .logo {
+            color: #36d399;
+            font-size: 27px;
+            font-weight: bold;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 110px 20px;
+        }
+
+        .hero h1 {
+            font-size: 52px;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 span {
+            color: #36d399;
+        }
+
+        .hero p {
+            color: #b7c9c2;
+            font-size: 18px;
+            line-height: 1.7;
+            margin-bottom: 35px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 14px 28px;
+            margin: 8px;
+            border-radius: 8px;
+            background: #36d399;
+            color: #071b17;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background: #25b982;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #91aaa0;
+        }
+
+        @media(max-width: 600px) {
+            .hero h1 {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">NexAttend</div>
+    <div>Smart Attendance System</div>
+</header>
+
+<section class="hero">
+    <h1>Welcome to <span>NexAttend</span></h1>
+
+    <p>
+        A smarter way to manage student attendance.<br>
+        Simple, secure and convenient attendance management.
+    </p>
+
+    <a href="/register" class="btn">Student Registration</a>
+    <a href="/login" class="btn">Student Login</a>
+    <a href="/admin/login" class="btn">Admin Login</a>
+</section>
+
+<footer>
+    © 2026 NexAttend. All Rights Reserved.
+</footer>
+
+</body>
+</html>
