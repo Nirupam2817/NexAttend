@@ -14,6 +14,11 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 FACE_MATCH_THRESHOLD = float(os.environ.get("FACE_MATCH_THRESHOLD", "0.48"))
+WHATSAPP_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
+WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
+WHATSAPP_API_VERSION = os.environ.get("WHATSAPP_API_VERSION", "v27.0")
+WHATSAPP_TEMPLATE_NAME = os.environ.get("WHATSAPP_TEMPLATE_NAME", "nexattend_absence_notice")
+WHATSAPP_TEMPLATE_LANGUAGE = os.environ.get("WHATSAPP_TEMPLATE_LANGUAGE", "en_US")
 
 
 def db_request(method, table, **kwargs):
@@ -67,6 +72,48 @@ def india_now():
     return datetime.now(ZoneInfo("Asia/Kolkata"))
 
 
+def normalize_whatsapp_number(raw_number):
+    """Return an international-format number without +, spaces or punctuation."""
+    digits = "".join(ch for ch in str(raw_number or "") if ch.isdigit())
+    if len(digits) == 10:  # Indian mobile number entered without country code
+        digits = "91" + digits
+    if not (8 <= len(digits) <= 15):
+        raise ValueError("Mobile number must include a valid country code, for example +919876543210.")
+    return digits
+
+
+def send_absence_whatsapp(student, date_text):
+    if not WHATSAPP_TOKEN or not WHATSAPP_PHONE_NUMBER_ID:
+        raise RuntimeError("WhatsApp is not configured. Add WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Render.")
+    to_number = normalize_whatsapp_number(student.get("mobile"))
+    url = f"https://graph.facebook.com/{WHATSAPP_API_VERSION}/{WHATSAPP_PHONE_NUMBER_ID}/messages"
+    headers = {"Authorization": f"Bearer {WHATSAPP_TOKEN}", "Content-Type": "application/json"}
+    payload = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": to_number,
+        "type": "template",
+        "template": {
+            "name": WHATSAPP_TEMPLATE_NAME,
+            "language": {"code": WHATSAPP_TEMPLATE_LANGUAGE},
+            "components": [{"type": "body", "parameters": [
+                {"type": "text", "text": str(student.get("name", "Student"))},
+                {"type": "text", "text": date_text}
+            ]}]
+        }
+    }
+    response = requests.post(url, headers=headers, json=payload, timeout=30)
+    if not response.ok:
+        try:
+            detail = response.json().get("error", {}).get("message", response.text)
+        except ValueError:
+            detail = response.text
+        raise RuntimeError(f"WhatsApp API {response.status_code}: {str(detail)[:350]}")
+    data = response.json()
+    messages = data.get("messages", [])
+    return messages[0].get("id", "") if messages else ""
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -87,7 +134,8 @@ def register():
             db_request("POST", "students", json=[{
                 "reg_no": reg_no, "name": name, "mobile": mobile,
                 "password_hash": generate_password_hash(password),
-                "biometric_consent": True
+                "biometric_consent": True,
+                "whatsapp_opt_in": request.form.get("whatsapp_opt_in") == "yes"
             }])
             flash("Registration successful. Please log in.", "success")
             return redirect(url_for("login"))
@@ -124,13 +172,29 @@ def student_dashboard():
             "select": "date,time,status,method", "reg_no": f"eq.{session['reg_no']}", "order": "date.desc,time.desc"
         })
         student = db_request("GET", "students", params={
-            "select": "face_descriptor", "reg_no": f"eq.{session['reg_no']}", "limit": "1"
+            "select": "face_descriptor,whatsapp_opt_in", "reg_no": f"eq.{session['reg_no']}", "limit": "1"
         })
         face_registered = bool(student and student[0].get("face_descriptor"))
+        whatsapp_opt_in = bool(student and student[0].get("whatsapp_opt_in"))
     except Exception as exc:
-        records, face_registered = [], False
+        records, face_registered, whatsapp_opt_in = [], False, False
         flash(str(exc), "error")
-    return render_template("student.html", records=records, face_registered=face_registered)
+    return render_template("student.html", records=records, face_registered=face_registered,
+                           whatsapp_opt_in=whatsapp_opt_in)
+
+
+@app.route("/student/whatsapp-consent", methods=["POST"])
+@student_required
+def update_whatsapp_consent():
+    opted_in = request.form.get("whatsapp_opt_in") == "yes"
+    try:
+        db_request("PATCH", "students", params={"reg_no": f"eq.{session['reg_no']}"},
+                   json={"whatsapp_opt_in": opted_in})
+        flash("WhatsApp attendance notifications enabled." if opted_in else
+              "WhatsApp attendance notifications disabled.", "success")
+    except Exception as exc:
+        flash(f"Could not update WhatsApp preference: {exc}", "error")
+    return redirect(url_for("student_dashboard"))
 
 
 @app.route("/enroll-face")
@@ -155,17 +219,31 @@ def admin_login():
 def admin_dashboard():
     try:
         students = db_request("GET", "students", params={
-            "select": "reg_no,name,mobile,created_at,face_descriptor", "order": "created_at.desc"
+            "select": "reg_no,name,mobile,created_at,face_descriptor,whatsapp_opt_in", "order": "created_at.desc"
         })
         attendance = db_request("GET", "attendance", params={
             "select": "id,reg_no,name,date,time,status,method", "order": "date.desc,time.desc", "limit": "100"
         })
         for student in students:
             student["face_registered"] = bool(student.pop("face_descriptor", None))
+        today = india_now().strftime("%Y-%m-%d")
+        present_rows = db_request("GET", "attendance", params={
+            "select": "reg_no", "date": f"eq.{today}", "status": "eq.Present", "limit": "2000"
+        })
+        present_reg_nos = {row["reg_no"] for row in present_rows}
+        absent_students = [st for st in students if st["reg_no"] not in present_reg_nos]
+        sent_rows = db_request("GET", "whatsapp_notifications", params={
+            "select": "reg_no,status", "date": f"eq.{today}", "status": "eq.sent", "limit": "2000"
+        })
+        already_notified = {row["reg_no"] for row in sent_rows}
+        for st in absent_students:
+            st["notification_sent"] = st["reg_no"] in already_notified
+
     except Exception as exc:
         students, attendance = [], []
         flash(str(exc), "error")
-    return render_template("admin.html", students=students, attendance=attendance)
+    return render_template("admin.html", students=students, attendance=attendance,
+                           absent_students=absent_students, today=today)
 
 
 @app.route("/admin/scan")
@@ -264,6 +342,56 @@ def mark_attendance():
             flash("Attendance marked Present.", "success")
     except Exception as exc:
         flash(f"Could not record attendance: {exc}", "error")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/notify-absent", methods=["POST"])
+@admin_required
+def notify_absent_students():
+    date_text = india_now().strftime("%Y-%m-%d")
+    try:
+        students = db_request("GET", "students", params={
+            "select": "reg_no,name,mobile,whatsapp_opt_in", "order": "reg_no.asc", "limit": "2000"
+        })
+        present_rows = db_request("GET", "attendance", params={
+            "select": "reg_no", "date": f"eq.{date_text}", "status": "eq.Present", "limit": "2000"
+        })
+        present = {r["reg_no"] for r in present_rows}
+        sent_rows = db_request("GET", "whatsapp_notifications", params={
+            "select": "reg_no", "date": f"eq.{date_text}", "status": "eq.sent", "limit": "2000"
+        })
+        already_sent = {r["reg_no"] for r in sent_rows}
+        absent = [st for st in students if st["reg_no"] not in present]
+        sent_count = skipped_count = failed_count = 0
+        for student in absent:
+            reg_no = student["reg_no"]
+            if reg_no in already_sent:
+                skipped_count += 1
+                continue
+            if not student.get("whatsapp_opt_in"):
+                skipped_count += 1
+                continue
+            try:
+                wamid = send_absence_whatsapp(student, date_text)
+                db_request("POST", "whatsapp_notifications", json=[{
+                    "reg_no": reg_no, "date": date_text, "status": "sent", "message_id": wamid,
+                    "detail": "Accepted by WhatsApp Cloud API"
+                }])
+                sent_count += 1
+            except Exception as send_error:
+                failed_count += 1
+                # Keep a record of the failure so the admin can see it in the flash message/log.
+                try:
+                    db_request("POST", "whatsapp_notifications", json=[{
+                        "reg_no": reg_no, "date": date_text, "status": "failed", "message_id": None,
+                        "detail": str(send_error)[:500]
+                    }])
+                except Exception:
+                    pass
+        flash(f"WhatsApp run complete: {sent_count} accepted, {skipped_count} skipped (not opted in or already sent), {failed_count} failed. Check WhatsApp configuration and notification logs if needed.",
+              "success" if failed_count == 0 else "error")
+    except Exception as exc:
+        flash(f"Could not prepare absent notifications: {exc}", "error")
     return redirect(url_for("admin_dashboard"))
 
 
