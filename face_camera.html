@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="camera-page">
+  <a class="back-link" href="{{ url_for('student_dashboard') if mode == 'enroll' else url_for('admin_dashboard') }}">← Back to dashboard</a>
+  <div class="camera-heading">
+    <span class="eyebrow">NEXATTEND BIOMETRICS</span>
+    <h1>{{ 'Register your face' if mode == 'enroll' else 'Automatic attendance scanner' }}</h1>
+    <p>{{ 'Position your face inside the frame. We will detect it automatically, then save your face profile.' if mode == 'enroll' else 'Start the camera. The scanner continuously checks for enrolled students and marks Present automatically when a match is found.' }}</p>
+  </div>
+  <div class="camera-card">
+    <div class="camera-view">
+      <video id="cameraVideo" autoplay muted playsinline></video>
+      <div class="face-guide"><span></span></div>
+      <div class="scan-line" id="scanLine"></div>
+      <div class="camera-chip" id="cameraChip">CAMERA OFF</div>
+    </div>
+    <div class="camera-controls">
+      <button class="btn" id="startCamera" type="button">Start Camera</button>
+      {% if mode == 'enroll' %}<button class="btn secondary" id="enrollButton" type="button" disabled>Register Detected Face</button>{% endif %}
+      <button class="btn ghost" id="stopCamera" type="button" disabled>Stop Camera</button>
+    </div>
+    <div class="camera-status" id="cameraStatus" role="status">Loading face detection models…</div>
+    <div class="camera-result" id="cameraResult" hidden></div>
+    <p class="camera-note">Use good lighting, keep only one face in view, and look directly at the camera. Camera access requires HTTPS and browser permission.</p>
+  </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+(() => {
+  const mode = {{ mode|tojson }};
+  const video = document.getElementById('cameraVideo');
+  const statusBox = document.getElementById('cameraStatus');
+  const resultBox = document.getElementById('cameraResult');
+  const startButton = document.getElementById('startCamera');
+  const stopButton = document.getElementById('stopCamera');
+  const enrollButton = document.getElementById('enrollButton');
+  const chip = document.getElementById('cameraChip');
+  const scanLine = document.getElementById('scanLine');
+  const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+  let stream = null, timer = null, modelsReady = false, latestDescriptor = null;
+  let busy = false, finished = false, lastAttempt = 0;
+
+  function say(message, kind='info') {
+    statusBox.textContent = message;
+    statusBox.className = 'camera-status ' + kind;
+  }
+  function showResult(message, good=true) {
+    resultBox.hidden = false;
+    resultBox.textContent = message;
+    resultBox.className = 'camera-result ' + (good ? 'good' : 'bad');
+  }
+  async function loadModels() {
+    try {
+      if (!window.faceapi) throw new Error('Face detection library did not load. Refresh the page and try again.');
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+      ]);
+      modelsReady = true;
+      say('Ready. Start the camera when you are in position.', 'good');
+    } catch (error) {
+      say(error.message || 'Could not load face detection models.', 'bad');
+    }
+  }
+  async function startCamera() {
+    if (!modelsReady) { say('Face models are still loading. Please wait.', 'bad'); return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:480}}, audio:false});
+      video.srcObject = stream;
+      await video.play();
+      startButton.disabled = true;
+      stopButton.disabled = false;
+      chip.textContent = 'CAMERA LIVE';
+      scanLine.classList.add('active');
+      finished = false;
+      say(mode === 'enroll' ? 'Camera is live. Center your face in the oval.' : 'Scanner is live. Looking for enrolled students…', 'good');
+      timer = setInterval(detectFace, 900);
+    } catch (error) {
+      say('Camera could not start. Allow camera permission and check that no other app is using it.', 'bad');
+    }
+  }
+  function stopCamera() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    startButton.disabled = false;
+    stopButton.disabled = true;
+    if (enrollButton) enrollButton.disabled = true;
+    chip.textContent = 'CAMERA OFF';
+    scanLine.classList.remove('active');
+  }
+  async function detectFace() {
+    if (busy || finished || !modelsReady || video.readyState < 2) return;
+    busy = true;
+    try {
+      const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({inputSize:320, scoreThreshold:0.45}))
+        .withFaceLandmarks().withFaceDescriptor();
+      if (!detection) {
+        latestDescriptor = null;
+        if (enrollButton) enrollButton.disabled = true;
+        say('No face detected yet. Move closer and face the camera.', 'info');
+        return;
+      }
+      latestDescriptor = Array.from(detection.descriptor);
+      if (mode === 'enroll') {
+        enrollButton.disabled = false;
+        say('Face detected clearly. Click “Register Detected Face” to save your face profile.', 'good');
+      } else if (Date.now() - lastAttempt > 1800) {
+        lastAttempt = Date.now();
+        say('Face detected. Checking enrolled student…', 'info');
+        await recognize(latestDescriptor);
+      }
+    } catch (error) {
+      say('Face detection error: ' + (error.message || 'Please refresh and try again.'), 'bad');
+    } finally { busy = false; }
+  }
+  async function enrollFace() {
+    if (!latestDescriptor) { say('No face detected. Keep your face visible and try again.', 'bad'); return; }
+    enrollButton.disabled = true;
+    say('Saving your face profile…', 'info');
+    try {
+      const response = await fetch('/api/face/enroll', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({descriptor:latestDescriptor})});
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.message || 'Face registration failed.');
+      finished = true;
+      stopCamera();
+      showResult('✓ ' + data.message, true);
+      say('Face registration complete.', 'good');
+      setTimeout(() => { window.location.href = '/student'; }, 2200);
+    } catch (error) {
+      say(error.message, 'bad');
+      enrollButton.disabled = false;
+    }
+  }
+  async function recognize(descriptor) {
+    const response = await fetch('/api/face/recognize', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({descriptor})});
+    const data = await response.json();
+    if (!response.ok || !data.ok) { say(data.message || 'Recognition request failed.', 'bad'); return; }
+    if (!data.recognized) { say(data.message || 'Face not recognized. Waiting for another face…', 'info'); return; }
+    finished = true;
+    stopCamera();
+    showResult('✓ ' + data.message, true);
+    say(data.already_present ? 'Student was already marked Present today.' : 'Attendance saved successfully.', 'good');
+  }
+  startButton.addEventListener('click', startCamera);
+  stopButton.addEventListener('click', stopCamera);
+  if (enrollButton) enrollButton.addEventListener('click', enrollFace);
+  window.addEventListener('beforeunload', stopCamera);
+  loadModels();
+})();
+</script>
+{% endblock %}

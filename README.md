@@ -1,49 +1,31 @@
-# NexAttend – starter project
+# NexAttend – automatic face attendance update
 
-A beginner-friendly Flask + Supabase starter for student registration, student login,
-an admin dashboard, and attendance recording.
+## Included
+- Student face registration page with live face detection.
+- Admin scanner that continuously checks for enrolled faces after camera start.
+- Automatic `Present` attendance insert using Asia/Kolkata date/time.
+- Duplicate attendance prevention using `(reg_no, date)` unique constraint.
+- Admin dashboard shows face enrollment state and attendance status/method.
 
-## Important scope note
-This is a clean starter, not a patch of your existing NexAttend repository. It does
-**not yet implement automated face matching, camera capture, WhatsApp delivery, or
-student messaging**. Attendance in this starter is entered by an authenticated admin.
-Do not describe it as face-recognition attendance until that feature is implemented
-and tested. Biometric collection should be added only with informed consent, strict
-access controls, and a retention/deletion policy.
+## Supabase setup
+1. Open Supabase Dashboard → SQL Editor → New query.
+2. Paste and run `supabase_setup.sql`.
+3. In Render Environment, keep `SUPABASE_URL` as the full project URL and `SUPABASE_SERVICE_ROLE_KEY` as the secret service-role key. Never put the service-role key in frontend code or GitHub.
 
-## 1. Supabase
-1. Create a Supabase project.
-2. Open SQL Editor and run `supabase_setup.sql`.
-3. Copy the Project URL and the Secret/service-role key.
-4. Keep the secret key private. Never add it to GitHub or frontend code.
+## Render
+Build command: `pip install -r requirements.txt`
+Start command: `gunicorn app:app`
 
-## 2. GitHub
-Upload the contents of this folder to the root of a new GitHub repository.
-Keep `app.py`, `requirements.txt`, `Procfile`, `render.yaml`, and `supabase_setup.sql`
-at the repository root. Keep page files inside `templates/` and CSS inside `static/`.
+Required environment variables: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`.
+Optional: `FACE_MATCH_THRESHOLD` (default `0.48`; tune only after testing).
 
-## 3. Render
-Create a new Web Service from the GitHub repository.
-- Build command: `pip install -r requirements.txt`
-- Start command: `gunicorn app:app`
+## Use
+1. Register a student and check the biometric consent box.
+2. Student logs in and selects **Register My Face**.
+3. Select **Start Camera**, wait for the face-detected message, then select **Register Detected Face**.
+4. Admin logs in, opens **Face Scanner**, and selects **Start Camera**. It continuously checks for matches and automatically records attendance as `Present`.
 
-Add these environment variables in Render:
-- `SUPABASE_URL` = `https://YOUR-PROJECT-REF.supabase.co`
-- `SUPABASE_SERVICE_ROLE_KEY` = your Supabase Secret/service-role key
-- `SECRET_KEY` = a long random value
-- `ADMIN_USERNAME` = your chosen admin username
-- `ADMIN_PASSWORD` = a strong admin password
+Camera access requires HTTPS and permission. Face detection models are loaded from a public CDN, so the browser needs internet access. Test with good lighting and one face in view.
 
-Do not share screenshots containing secret keys or passwords.
-
-## 4. Test
-1. Open `/register` and create a test student.
-2. Log in at `/login`.
-3. Open `/admin/login` and sign in with the admin environment variables.
-4. In the admin page, enter the test student's register number to record attendance.
-
-## Notes
-- Supabase stores records persistently, but you should configure backups and retention.
-- The database unique constraint prevents more than one attendance row per student per date.
-- For production, add rate limiting, CSRF protection, stronger admin account management,
-  audit logging, and a secure process for student data access and deletion.
+## Important limitations
+This is a prototype, not a high-security biometric attendance product. Browser-generated face descriptors can be spoofed with photos/screens and the default matching threshold must be tested with real users. Obtain informed consent, restrict access to biometric records, provide a non-biometric attendance alternative, and define deletion/retention procedures before real institutional use.
