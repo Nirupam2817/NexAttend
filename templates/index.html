@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NexAttend | Smart Attendance</title>
 
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
     <style>
         * {
             margin: 0;
@@ -13,72 +20,271 @@
             box-sizing: border-box;
         }
 
+        :root {
+            --black: #08080c;
+            --card: #15151d;
+            --red: #e5092a;
+            --light-red: #ff3655;
+            --white: #ffffff;
+            --grey: #a3a3ad;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background: #071b17;
-            color: white;
+            font-family: 'Inter', sans-serif;
+            background: var(--black);
+            color: var(--white);
             min-height: 100vh;
         }
 
+        /* HEADER */
+
         header {
-            padding: 25px 8%;
+            padding: 22px 8%;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #24483d;
+            background: #111116;
+            border-bottom: 1px solid #292932;
         }
 
         .logo {
-            color: #36d399;
-            font-size: 27px;
-            font-weight: bold;
+            font-family: 'Outfit', sans-serif;
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1px;
         }
+
+        .logo i {
+            color: var(--light-red);
+            margin-right: 8px;
+        }
+
+        .logo span {
+            color: var(--light-red);
+        }
+
+        .header-text {
+            color: #b7b7c1;
+            font-size: 14px;
+        }
+
+        /* HERO */
 
         .hero {
             text-align: center;
-            padding: 110px 20px;
+            padding: 100px 20px 75px;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(229,9,42,.23), transparent 65%),
+                var(--black);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 9px 19px;
+            border: 1px solid #702033;
+            border-radius: 30px;
+            background: #211018;
+            color: #ff8195;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 28px;
+        }
+
+        .tag i {
+            margin-right: 7px;
         }
 
         .hero h1 {
-            font-size: 52px;
-            margin-bottom: 20px;
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(40px, 6vw, 68px);
+            font-weight: 800;
+            line-height: 1.15;
+            margin-bottom: 22px;
         }
 
         .hero h1 span {
-            color: #36d399;
+            color: var(--light-red);
         }
 
         .hero p {
-            color: #b7c9c2;
-            font-size: 18px;
-            line-height: 1.7;
-            margin-bottom: 35px;
+            color: var(--grey);
+            font-size: 16px;
+            line-height: 1.9;
+            margin-bottom: 38px;
+        }
+
+        /* BUTTONS */
+
+        .buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
         }
 
         .btn {
-            display: inline-block;
-            padding: 14px 28px;
-            margin: 8px;
-            border-radius: 8px;
-            background: #36d399;
-            color: #071b17;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 11px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #ed1737, #a90020);
+            color: white;
             text-decoration: none;
-            font-weight: bold;
+            font-weight: 700;
+            font-size: 14px;
+            border: 1px solid #e5092a;
+            transition: .3s ease;
         }
 
         .btn:hover {
-            background: #25b982;
+            transform: translateY(-4px);
+            background: linear-gradient(135deg, #ff3655, #c00025);
+            box-shadow: 0 10px 25px rgba(229,9,42,.3);
         }
+
+        .btn.secondary {
+            background: #18181f;
+            border: 1px solid #393943;
+        }
+
+        .btn.secondary:hover {
+            background: #29141c;
+            border-color: var(--red);
+        }
+
+        /* FEATURES */
+
+        .features-section {
+            padding: 30px 8% 90px;
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .section-title h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .section-title h2 span {
+            color: var(--light-red);
+        }
+
+        .section-title p {
+            color: var(--grey);
+            font-size: 14px;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 22px;
+        }
+
+        .feature-card {
+            padding: 28px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #1c1c25, #111116);
+            border: 1px solid #292932;
+            transition: .3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--red);
+            box-shadow: 0 12px 30px rgba(229,9,42,.12);
+        }
+
+        .feature-icon {
+            width: 55px;
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(229,9,42,.13);
+            border: 1px solid rgba(229,9,42,.3);
+            border-radius: 14px;
+            margin-bottom: 20px;
+        }
+
+        .feature-icon i {
+            color: var(--light-red);
+            font-size: 24px;
+        }
+
+        .feature-card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 19px;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: var(--grey);
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        /* FOOTER */
 
         footer {
             text-align: center;
-            padding: 25px;
-            color: #91aaa0;
+            padding: 28px 15px;
+            color: #888894;
+            background: #111116;
+            border-top: 1px solid #292932;
+            font-size: 13px;
         }
 
+        footer span {
+            color: var(--light-red);
+        }
+
+        /* MOBILE */
+
         @media(max-width: 600px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .header-text {
+                font-size: 11px;
+            }
+
+            .hero {
+                padding: 75px 18px 55px;
+            }
+
             .hero h1 {
-                font-size: 36px;
+                font-size: 39px;
+            }
+
+            .hero p {
+                font-size: 14px;
+            }
+
+            .buttons {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .features-section {
+                padding: 25px 6% 60px;
+            }
+
+            .section-title h2 {
+                font-size: 27px;
             }
         }
     </style>
@@ -87,25 +293,116 @@
 <body>
 
 <header>
-    <div class="logo">NexAttend</div>
-    <div>Smart Attendance System</div>
+    <div class="logo">
+        <i class="fa-solid fa-fingerprint"></i>
+        Nex<span>Attend</span>
+    </div>
+
+    <div class="header-text">
+        <i class="fa-solid fa-shield-halved"></i>
+        Smart Attendance System
+    </div>
 </header>
 
 <section class="hero">
-    <h1>Welcome to <span>NexAttend</span></h1>
+
+    <div class="tag">
+        <i class="fa-solid fa-bolt"></i>
+        SMART • SECURE • SIMPLE
+    </div>
+
+    <h1>
+        Welcome to <span>NexAttend</span>
+        <br>
+        Attendance Made Smarter.
+    </h1>
 
     <p>
         A smarter way to manage student attendance.<br>
         Simple, secure and convenient attendance management.
     </p>
 
-    <a href="/register" class="btn">Student Registration</a>
-    <a href="/login" class="btn">Student Login</a>
-    <a href="/admin/login" class="btn">Admin Login</a>
+    <div class="buttons">
+
+        <a href="/register" class="btn">
+            <i class="fa-solid fa-user-plus"></i>
+            Student Registration
+        </a>
+
+        <a href="/login" class="btn secondary">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            Student Login
+        </a>
+
+        <a href="/admin/login" class="btn secondary">
+            <i class="fa-solid fa-user-shield"></i>
+            Admin Login
+        </a>
+
+    </div>
+
+</section>
+
+<section class="features-section">
+
+    <div class="section-title">
+        <h2>Powerful <span>Features</span></h2>
+        <p>Everything you need for smarter attendance management.</p>
+    </div>
+
+    <div class="features">
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fa-solid fa-camera"></i>
+            </div>
+            <h3>Smart Recognition</h3>
+            <p>
+                A platform designed for convenient and organized
+                student attendance management.
+            </p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fa-solid fa-calendar-check"></i>
+            </div>
+            <h3>Attendance Tracking</h3>
+            <p>
+                Keep attendance records organized and
+                access attendance information easily.
+            </p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <h3>Student Portal</h3>
+            <p>
+                A dedicated student space to access
+                your account and attendance details.
+            </p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fa-solid fa-chart-line"></i>
+            </div>
+            <h3>Easy Management</h3>
+            <p>
+                Make attendance information easier
+                to organize and manage.
+            </p>
+        </div>
+
+    </div>
+
 </section>
 
 <footer>
-    © 2026 NexAttend. All Rights Reserved.
+    <p>© 2026 <span>NexAttend</span>. All Rights Reserved.</p>
+    <p>Smart Attendance Management System</p>
 </footer>
 
 </body>
