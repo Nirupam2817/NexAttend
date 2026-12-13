@@ -14,11 +14,3 @@
 .recognition-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 14px; border:1px solid rgba(255,255,255,.12); border-radius:10px; }
 .recognition-row div { display:flex; flex-direction:column; gap:4px; }
 @media(max-width:650px) { .form-grid { grid-template-columns:1fr; } .recognition-row { align-items:flex-start; flex-direction:column; } }
-
-/* Prominent face registration controls */
-.registration-camera { border: 2px solid var(--red2, #ff7188); background: linear-gradient(145deg,#211720,#11131b); }
-.registration-camera h2 { margin: 8px 0 12px; }
-.registration-camera-view { border: 2px solid #ff7188; }
-.registration-camera .camera-controls { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:18px 0 6px; }
-.registration-camera .camera-controls .btn { min-width:220px; }
-.registration-camera .camera-status { min-height:44px; }
