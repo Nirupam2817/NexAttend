@@ -1,0 +1,210 @@
+
+{% extends "base.html" %}
+
+{% block title %}Face Scanner | NexAttend{% endblock %}
+
+{% block content %}
+
+<section class="panel camera-panel">
+
+    <h1>
+        <i class="fa-solid fa-camera"></i>
+        {% if mode == 'enroll' %}
+            Register Your Face
+        {% else %}
+            Face Recognition Attendance
+        {% endif %}
+    </h1>
+
+    <p class="camera-description">
+        {% if mode == 'enroll' %}
+            Look directly at the camera to enroll your face.
+        {% else %}
+            Look at the camera to identify the student and mark attendance.
+        {% endif %}
+    </p>
+
+    <div class="camera-container">
+        <video id="camera" autoplay muted playsinline></video>
+    </div>
+
+    <div id="camera-status" class="camera-status">
+        Loading face recognition system...
+    </div>
+
+    <button id="start-camera" class="btn-primary" disabled>
+        <i class="fa-solid fa-camera"></i>
+        Start Camera
+    </button>
+
+    <button id="capture-face" class="btn-primary" disabled>
+        <i class="fa-solid fa-face-smile"></i>
+        {% if mode == 'enroll' %}
+            Enroll My Face
+        {% else %}
+            Scan and Mark Attendance
+        {% endif %}
+    </button>
+
+    <a href="{{ url_for('student_dashboard') if session.get('role') == 'student' else url_for('admin_dashboard') }}"
+       class="back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Dashboard
+    </a>
+
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+<script>
+const mode = {{ mode|tojson }};
+
+const video = document.getElementById("camera");
+const startButton = document.getElementById("start-camera");
+const captureButton = document.getElementById("capture-face");
+const statusBox = document.getElementById("camera-status");
+
+let cameraStream = null;
+let modelsLoaded = false;
+
+const MODEL_URL =
+"https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+
+function showStatus(message) {
+    statusBox.textContent = message;
+}
+
+async function loadModels() {
+    try {
+        showStatus("Loading face recognition models...");
+
+        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+
+        modelsLoaded = true;
+        startButton.disabled = false;
+
+        showStatus("Models loaded. Click Start Camera.");
+
+    } catch (error) {
+        showStatus("Could not load face models. Check your internet connection.");
+        console.error(error);
+    }
+}
+
+async function startCamera() {
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "user"
+            },
+            audio: false
+        });
+
+        video.srcObject = cameraStream;
+
+        await video.play();
+
+        showStatus("Camera ready. Look directly at the camera.");
+
+        captureButton.disabled = false;
+
+    } catch (error) {
+        showStatus("Camera access denied. Allow camera permission and try again.");
+        console.error(error);
+    }
+}
+
+async function captureFace() {
+
+    if (!modelsLoaded || !cameraStream) {
+        showStatus("Start the camera first.");
+        return;
+    }
+
+    captureButton.disabled = true;
+
+    try {
+
+        showStatus("Detecting your face...");
+
+        const result = await faceapi
+            .detectSingleFace(
+                video,
+                new faceapi.TinyFaceDetectorOptions()
+            )
+            .withFaceLandmarks()
+            .withFaceDescriptor();
+
+        if (!result) {
+            showStatus("No face detected. Look directly at the camera.");
+            captureButton.disabled = false;
+            return;
+        }
+
+        const descriptor = Array.from(result.descriptor);
+
+        showStatus("Face detected. Processing...");
+
+        const endpoint = mode === "enroll"
+            ? "{{ url_for('api_face_enroll') }}"
+            : "{{ url_for('api_face_recognize') }}";
+
+        const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                descriptor: descriptor
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+
+            showStatus(
+                mode === "enroll"
+                ? "Face enrolled successfully!"
+                : "Attendance marked for " + data.name
+            );
+
+            if (mode === "enroll") {
+                setTimeout(() => {
+                    window.location.href = "{{ url_for('student_dashboard') }}";
+                }, 2000);
+            }
+
+        } else {
+
+            showStatus(data.message || "Face recognition failed.");
+
+        }
+
+    } catch (error) {
+
+        showStatus("Something went wrong: " + error.message);
+        console.error(error);
+
+    } finally {
+
+        captureButton.disabled = false;
+
+    }
+}
+
+startButton.addEventListener("click", startCamera);
+captureButton.addEventListener("click", captureFace);
+
+window.addEventListener("beforeunload", () => {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+    }
+});
+
+loadModels();
+</script>
+
+{% endblock %}
