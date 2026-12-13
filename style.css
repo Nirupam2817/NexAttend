@@ -2,16 +2,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
 
 :root {
-    --bg: #09090d;
-    --surface: #121218;
-    --card: #18181f;
-    --card-hover: #202029;
+    --bg: #08080b;
+    --panel: #111116;
+    --card: #17171e;
     --red: #e5092a;
-    --red-light: #ff3655;
-    --text: #f5f5f7;
+    --red2: #ff3152;
+    --white: #ffffff;
     --muted: #9999a5;
     --border: #292932;
-    --radius: 16px;
 }
 
 * {
@@ -23,9 +21,8 @@
 body {
     font-family: 'Inter', sans-serif;
     background: var(--bg);
-    color: var(--text);
+    color: var(--white);
     min-height: 100vh;
-    line-height: 1.6;
 }
 
 a {
@@ -37,13 +34,12 @@ button, input, select, textarea {
     font: inherit;
 }
 
-/* NAVIGATION */
+/* NAVBAR */
 
-nav, .navbar {
-    min-height: 72px;
-    padding: 15px 7%;
-    background: rgba(18, 18, 24, 0.95);
+.navbar, nav {
+    background: #111116;
     border-bottom: 1px solid var(--border);
+    padding: 18px 6%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -53,101 +49,91 @@ nav, .navbar {
 
 .logo, .brand {
     font-family: 'Outfit', sans-serif;
-    font-size: 27px;
+    font-size: 28px;
     font-weight: 800;
-    color: white;
 }
 
 .logo span, .brand span {
-    color: var(--red-light);
+    color: var(--red2);
 }
 
 nav a, .navbar a {
-    margin: 0 9px;
-    color: #c9c9d1;
+    color: #c5c5ce;
+    margin: 0 10px;
     font-size: 14px;
     font-weight: 600;
-    transition: 0.3s;
+    transition: .3s;
 }
 
 nav a:hover, .navbar a:hover {
-    color: var(--red-light);
+    color: var(--red2);
 }
 
-/* MAIN CONTAINER */
-
-.container {
-    width: 90%;
-    max-width: 1200px;
-    margin: 45px auto;
-}
-
-main {
-    padding: 30px 7%;
-}
-
-/* HERO SECTION */
+/* HERO */
 
 .hero {
-    padding: 75px 35px;
-    border-radius: 25px;
-    background:
-        radial-gradient(circle at 85% 20%, rgba(229,9,42,0.24), transparent 35%),
-        linear-gradient(135deg, #19151b, #0d0d12);
-    border: 1px solid #39212a;
+    padding: 90px 25px;
     text-align: center;
-    margin-bottom: 35px;
+    background:
+        radial-gradient(ellipse at top, rgba(229,9,42,.25), transparent 60%),
+        #0c0c12;
+    border-bottom: 1px solid #32151d;
 }
 
 .hero h1 {
     font-family: 'Outfit', sans-serif;
-    font-size: clamp(36px, 6vw, 65px);
+    font-size: clamp(38px, 6vw, 68px);
     font-weight: 800;
     line-height: 1.15;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 
 .hero h1 span {
-    color: var(--red-light);
+    color: var(--red2);
 }
 
 .hero p {
     color: var(--muted);
     max-width: 650px;
     margin: auto;
-    font-size: 16px;
+    line-height: 1.8;
 }
 
-/* HEADINGS */
+/* CONTAINERS */
+
+.container {
+    width: 90%;
+    max-width: 1250px;
+    margin: 40px auto;
+}
+
+main {
+    padding: 35px 6%;
+}
 
 h1, h2, h3 {
     font-family: 'Outfit', sans-serif;
 }
 
 h2 {
-    font-size: 28px;
-    margin-bottom: 20px;
+    font-size: 29px;
+    margin-bottom: 22px;
 }
 
-h3 {
-    font-size: 20px;
-    margin-bottom: 12px;
-}
-
-/* CARDS */
+/* DASHBOARD CARDS */
 
 .card, .stat-card, .feature-card {
-    background: linear-gradient(145deg, #1b1b23, #121218);
+    background: linear-gradient(145deg, #1c1c25, #111116);
     border: 1px solid var(--border);
-    padding: 25px;
-    border-radius: var(--radius);
-    transition: 0.3s ease;
+    padding: 27px;
+    border-radius: 17px;
+    transition: .3s ease;
 }
 
 .card:hover, .stat-card:hover, .feature-card:hover {
     transform: translateY(-5px);
     border-color: var(--red);
-    box-shadow: 0 10px 30px rgba(229,9,42,0.12);
+    box-shadow: 0 12px 35px rgba(229,9,42,.13);
 }
 
 .cards, .card-grid, .stats-grid {
@@ -159,96 +145,86 @@ h3 {
 /* ICONS */
 
 .icon, .feature-icon {
-    width: 52px;
-    height: 52px;
+    width: 55px;
+    height: 55px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(229,9,42,0.13);
-    border: 1px solid rgba(229,9,42,0.25);
-    border-radius: 14px;
-    color: var(--red-light);
-    font-size: 25px;
-    margin-bottom: 16px;
+    border-radius: 15px;
+    background: rgba(229,9,42,.14);
+    border: 1px solid rgba(229,9,42,.3);
+    color: var(--red2);
+    font-size: 24px;
+    margin-bottom: 18px;
 }
 
-.icon i, .feature-icon i {
-    font-size: 23px;
+i {
+    color: inherit;
 }
 
 /* BUTTONS */
 
-button, .btn, input[type="submit"] {
-    background: linear-gradient(135deg, #e5092a, #a90020);
-    color: white;
-    border: none;
-    padding: 13px 23px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: 700;
-    transition: 0.3s;
+.btn, button, input[type="submit"] {
     display: inline-block;
+    background: linear-gradient(135deg, #ed1737, #a90020);
+    color: white;
+    padding: 13px 23px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .3s;
 }
 
-button:hover, .btn:hover, input[type="submit"]:hover {
+.btn:hover, button:hover, input[type="submit"]:hover {
     background: linear-gradient(135deg, #ff3655, #d00029);
+    box-shadow: 0 7px 22px rgba(229,9,42,.35);
     transform: translateY(-2px);
-    box-shadow: 0 7px 20px rgba(229,9,42,0.3);
 }
 
 .btn-outline {
     background: transparent;
+    color: var(--red2);
     border: 1px solid var(--red);
-    color: var(--red-light);
-}
-
-.btn-outline:hover {
-    background: var(--red);
-    color: white;
 }
 
 /* FORMS */
 
 form {
     max-width: 520px;
-    margin: 25px auto;
-    padding: 30px;
-    background: var(--surface);
+    margin: 30px auto;
+    background: var(--panel);
+    padding: 32px;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 18px;
 }
 
 label {
     display: block;
-    color: #ddddE4;
+    color: #e5e5eb;
+    margin: 15px 0 8px;
     font-weight: 600;
-    margin: 15px 0 7px;
 }
 
 input:not([type="checkbox"]):not([type="submit"]),
-select,
-textarea {
+select, textarea {
     width: 100%;
+    background: #09090e;
+    border: 1px solid #34343f;
+    border-radius: 10px;
     padding: 14px;
-    border: 1px solid #353540;
-    background: #0d0d13;
     color: white;
-    border-radius: 9px;
     outline: none;
-    transition: 0.3s;
+    transition: .3s;
 }
 
 input:focus, select:focus, textarea:focus {
     border-color: var(--red);
-    box-shadow: 0 0 0 3px rgba(229,9,42,0.12);
+    box-shadow: 0 0 0 3px rgba(229,9,42,.13);
 }
 
 input[type="checkbox"] {
     accent-color: var(--red);
-}
-
-::placeholder {
-    color: #777783;
 }
 
 /* TABLES */
@@ -256,88 +232,79 @@ input[type="checkbox"] {
 table {
     width: 100%;
     border-collapse: collapse;
-    background: var(--surface);
-    border-radius: 12px;
+    background: var(--panel);
+    border-radius: 13px;
     overflow: hidden;
     margin: 20px 0;
 }
 
 th {
-    background: #2b1019;
-    color: #ff7185;
-    padding: 15px;
+    background: #35111b;
+    color: #ff8397;
+    padding: 16px;
     text-align: left;
 }
 
 td {
-    padding: 14px 15px;
+    padding: 15px;
     border-bottom: 1px solid var(--border);
-    color: #ddddE4;
+    color: #dedee5;
 }
 
 tr:hover td {
-    background: #1e171e;
+    background: #21151b;
 }
 
-/* ALERTS */
-
-.alert, .message {
-    padding: 14px 18px;
-    border-radius: 10px;
-    margin: 15px 0;
-    background: #24141a;
-    border: 1px solid #702033;
-    color: #ff8799;
-}
-
-/* BADGES */
+/* STATUS */
 
 .badge, .status {
     display: inline-block;
-    padding: 5px 12px;
+    padding: 6px 13px;
     border-radius: 30px;
-    background: rgba(229,9,42,0.15);
+    background: rgba(229,9,42,.15);
     color: #ff7185;
     font-size: 12px;
     font-weight: 700;
 }
 
+/* ALERTS */
+
+.alert, .message {
+    padding: 15px;
+    border-radius: 10px;
+    background: #28121a;
+    color: #ff8295;
+    border: 1px solid #6a2031;
+    margin: 15px 0;
+}
+
 /* FOOTER */
 
 footer {
-    padding: 25px;
     text-align: center;
-    color: var(--muted);
-    border-top: 1px solid var(--border);
+    padding: 25px;
     margin-top: 60px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
 }
 
-/* RESPONSIVE DESIGN */
+/* RESPONSIVE */
 
-@media (max-width: 700px) {
-    nav, .navbar {
-        padding: 15px 5%;
+@media(max-width: 700px) {
+    .navbar, nav {
         justify-content: center;
     }
 
-    nav a, .navbar a {
-        margin: 5px;
-    }
-
     .hero {
-        padding: 50px 20px;
+        padding: 55px 20px;
     }
 
     main {
-        padding: 20px 5%;
-    }
-
-    .container {
-        width: 92%;
+        padding: 22px 5%;
     }
 
     form {
-        padding: 20px;
+        padding: 22px;
     }
 
     table {
@@ -345,4 +312,3 @@ footer {
         overflow-x: auto;
     }
 }
-
