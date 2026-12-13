@@ -5,75 +5,337 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Registration | NexAttend</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            background: #071b17;
+            font-family: 'Inter', sans-serif;
+            background:
+                radial-gradient(circle at top, #30101a, transparent 45%),
+                #08080c;
             color: white;
-            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 22px 8%;
+            background: #111116;
+            border-bottom: 1px solid #30202a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .logo i, .logo span {
+            color: #ff3655;
+        }
+
+        .header-label {
+            color: #aaaab5;
+            font-size: 13px;
+        }
+
+        .container {
+            flex: 1;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
+            padding: 45px 20px;
+        }
+
+        .register-card {
+            width: 100%;
+            max-width: 490px;
+            padding: 40px;
+            background: linear-gradient(145deg, #1c1c25, #111116);
+            border: 1px solid #38202a;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.4);
+        }
+
+        .card-icon {
+            width: 65px;
+            height: 65px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 18px;
+            background: rgba(229,9,42,.15);
+            border: 1px solid #702033;
+            border-radius: 18px;
+            color: #ff3655;
+            font-size: 28px;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            text-align: center;
+            font-size: 29px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #9999a5;
+            text-align: center;
+            font-size: 13px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 19px;
+        }
+
+        label {
+            display: block;
+            color: #dedee5;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        label i {
+            color: #ff536d;
+            margin-right: 7px;
+        }
+
+        input:not([type="checkbox"]) {
+            width: 100%;
+            height: 49px;
+            padding: 0 15px;
+            background: #0b0b10;
+            border: 1px solid #353540;
+            border-radius: 9px;
+            color: white;
+            outline: none;
+            font-size: 14px;
+            transition: .3s;
+        }
+
+        input::placeholder {
+            color: #777783;
+        }
+
+        input:focus {
+            border-color: #ff3152;
+            box-shadow: 0 0 0 3px rgba(229,9,42,.12);
+        }
+
+        .consent {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 15px;
+            margin: 22px 0;
+            border: 1px solid #35303a;
+            border-radius: 10px;
+            background: #111116;
+        }
+
+        .consent input {
+            margin-top: 4px;
+            accent-color: #e5092a;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .consent label {
+            color: #bdbdc7;
+            font-size: 12px;
+            line-height: 1.7;
             margin: 0;
         }
-        .card {
-            background: #102c24;
-            padding: 35px;
-            border-radius: 15px;
-            width: 340px;
-            max-width: 85%;
-        }
-        h2 { color: #36d399; text-align: center; }
-        input {
+
+        .register-btn {
             width: 100%;
-            padding: 12px;
-            margin: 9px 0;
-            box-sizing: border-box;
-            border: 1px solid #41685a;
-            border-radius: 6px;
-        }
-        button {
-            width: 100%;
-            padding: 13px;
-            background: #36d399;
-            border: 0;
-            border-radius: 6px;
-            font-weight: bold;
+            height: 50px;
+            border: none;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #ed1737, #a90020);
+            color: white;
+            font-weight: 700;
+            font-size: 15px;
             cursor: pointer;
-            margin-top: 15px;
+            transition: .3s;
         }
-        a { color: #36d399; }
+
+        .register-btn:hover {
+            background: linear-gradient(135deg, #ff3655, #c00025);
+            box-shadow: 0 8px 25px rgba(229,9,42,.3);
+            transform: translateY(-2px);
+        }
+
+        .register-btn i {
+            margin-right: 8px;
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 24px;
+            color: #aaaab5;
+            font-size: 13px;
+            line-height: 2.5;
+        }
+
+        .links a {
+            color: #ff536d;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .links a:hover {
+            color: white;
+        }
+
+        .alert {
+            padding: 12px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            background: #30121b;
+            border: 1px solid #702033;
+            color: #ff8295;
+            font-size: 13px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: #111116;
+            border-top: 1px solid #292932;
+            color: #777783;
+            font-size: 12px;
+        }
+
+        footer span {
+            color: #ff3655;
+        }
+
+        @media(max-width: 550px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .header-label {
+                font-size: 11px;
+            }
+
+            .register-card {
+                padding: 27px 21px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+        }
     </style>
 </head>
+
 <body>
-<div class="card">
-    <h2>Student Registration</h2>
 
-    <form method="POST">
-        <input type="text" name="reg_no"
-               placeholder="Register Number" required>
+<header>
+    <div class="logo">
+        <i class="fa-solid fa-fingerprint"></i>
+        Nex<span>Attend</span>
+    </div>
 
-        <input type="text" name="name"
-               placeholder="Full Name" required>
+    <div class="header-label">
+        <i class="fa-solid fa-shield-halved"></i>
+        Student Portal
+    </div>
+</header>
 
-        <input type="tel" name="mobile"
-               placeholder="Mobile Number" required>
+<div class="container">
 
-        <input type="password" name="password"
-               placeholder="Create Password" required>
+    <div class="register-card">
 
-        <label>
-            <input type="checkbox" name="biometric_consent"
-                   value="yes" required>
-            I consent to the collection and use of biometric data
-            if biometric attendance is enabled.
-        </label>
+        <div class="card-icon">
+            <i class="fa-solid fa-user-plus"></i>
+        </div>
 
-        <button type="submit">Register</button>
-    </form>
+        <h1>Student Registration</h1>
+        <p class="subtitle">Create your NexAttend student account</p>
 
-    <p>Already registered? <a href="/login">Login</a></p>
-    <p><a href="/">Back to Home</a></p>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('register') }}">
+
+            <div class="form-group">
+                <label><i class="fa-solid fa-id-card"></i> Register Number</label>
+                <input type="text" name="reg_no"
+                       placeholder="Enter your register number" required>
+            </div>
+
+            <div class="form-group">
+                <label><i class="fa-solid fa-user"></i> Full Name</label>
+                <input type="text" name="name"
+                       placeholder="Enter your full name" required>
+            </div>
+
+            <div class="form-group">
+                <label><i class="fa-solid fa-phone"></i> Mobile Number</label>
+                <input type="tel" name="mobile"
+                       placeholder="Enter your mobile number" required>
+            </div>
+
+            <div class="form-group">
+                <label><i class="fa-solid fa-lock"></i> Create Password</label>
+                <input type="password" name="password"
+                       placeholder="Create a password" required>
+            </div>
+
+            <div class="consent">
+                <input type="checkbox" id="consent"
+                       name="biometric_consent" value="yes">
+
+                <label for="consent">
+                    I consent to the collection and use of biometric
+                    data if biometric attendance is enabled.
+                </label>
+            </div>
+
+            <button type="submit" class="register-btn">
+                <i class="fa-solid fa-user-check"></i>
+                Create Account
+            </button>
+
+        </form>
+
+        <div class="links">
+            Already registered?
+            <a href="/login">Login</a>
+            <br>
+            <a href="/"><i class="fa-solid fa-arrow-left"></i> Back to Home</a>
+        </div>
+
+    </div>
+
 </div>
+
+<footer>
+    © 2026 <span>NexAttend</span>. All Rights Reserved.
+</footer>
+
 </body>
 </html>
