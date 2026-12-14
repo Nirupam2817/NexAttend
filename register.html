@@ -1,352 +1,584 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Student registration | NexAttend</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&display=swap" rel="stylesheet">
-<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
-<style>
-:root{
-  --bg:#0d0e13; --surface:#151720; --surface-2:#1c1f2b; --line:#2a2e3d;
-  --text:#f2f3f7; --muted:#9a9fb2; --accent:#ff2e55; --accent-dim:#c91f40;
-  --ok:#3ddc97; --warn:#ffb020; --err:#ff6b7f;
-  --radius:14px;
-}
-*{box-sizing:border-box}
-html{color-scheme:dark}
-body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 "Manrope",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
-a{color:inherit;text-decoration:none}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* header */
-.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(16px,5vw,64px);border-bottom:1px solid var(--line)}
-.brand{font-weight:800;font-size:1.5rem;color:var(--accent);letter-spacing:-.02em}
-.nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
-.nav a{display:block;padding:8px 14px;border-radius:10px;color:var(--muted);font-weight:600;font-size:.95rem}
-.nav a:hover{color:var(--text);background:var(--surface)}
-.nav a[aria-current="page"]{color:var(--text);background:var(--surface-2)}
+{% extends "base.html" %}
 
-/* layout */
-main{flex:1;width:min(1120px,100% - 32px);margin:40px auto 56px}
-h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.1;letter-spacing:-.03em;font-weight:800;margin:0 0 8px}
-.lede{color:var(--muted);margin:0 0 28px;max-width:56ch}
-.grid{display:grid;gap:20px;grid-template-columns:1fr}
-@media(min-width:900px){.grid{grid-template-columns:5fr 6fr;align-items:start}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
-.card h2{font-size:1.15rem;margin:0 0 4px;font-weight:700}
-.card .sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
+{% block title %}Student Registration | NexAttend{% endblock %}
 
-/* fields */
-.field{margin-bottom:16px}
-label{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
-.input-wrap{position:relative}
-input[type=text],input[type=tel],input[type=password]{
-  width:100%;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;transition:border-color .15s}
-input::placeholder{color:#5d6277}
-input:hover{border-color:#3a3f53}
-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,46,85,.18)}
-input.bad{border-color:var(--err)}
-.err{color:var(--err);font-size:.82rem;min-height:1.1em;margin-top:4px}
-.toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font:600 .82rem "Manrope";padding:6px 8px;border-radius:8px;cursor:pointer}
-.toggle:hover{color:var(--text)}
-.meter{height:4px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
-.meter i{display:block;height:100%;width:0;background:var(--err);transition:width .2s,background .2s}
+{% block content %}
 
-/* camera */
-.stage{position:relative;aspect-ratio:4/3;background:#07080b;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-.stage video,.stage canvas,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.stage video,.stage canvas{transform:scaleX(-1)}
-.stage img{display:none}
-.stage.done img{display:block}
-.stage.done video,.stage.done canvas,.stage.done .guide{display:none}
-.guide{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:3/4;transform:translate(-50%,-50%);border:2px dashed rgba(255,255,255,.35);border-radius:50%;pointer-events:none;transition:border-color .2s}
-.stage.ok .guide{border-color:var(--ok);border-style:solid}
-.stage.scanning .guide{border-color:var(--accent);border-style:solid;animation:pulse 1s ease-in-out infinite}
-@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.04)}}
-@media(prefers-reduced-motion:reduce){.stage.scanning .guide{animation:none}}
-.idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:.95rem}
-.stage.live .idle,.stage.done .idle{display:none}
-.bar{height:3px;background:var(--line);margin-top:12px;border-radius:3px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
-.status{display:flex;align-items:center;gap:8px;margin:14px 0;font-size:.92rem;color:var(--muted)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
-.status.ok .dot{background:var(--ok)} .status.warn .dot{background:var(--warn)} .status.bad .dot{background:var(--err)}
-.status.ok{color:var(--text)}
-.row{display:flex;flex-wrap:wrap;gap:10px}
+<section class="register-wrapper">
 
-/* buttons */
-.btn{font:600 .95rem "Manrope";padding:11px 18px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;transition:background .15s,border-color .15s}
-.btn:hover:not(:disabled){border-color:#454b63}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn.primary:hover:not(:disabled){background:var(--accent-dim);border-color:var(--accent-dim)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
+    <div class="register-heading">
+        <span class="eyebrow">NEXATTEND · STUDENT ENROLLMENT</span>
+        <h1>Create Your <span>Account</span></h1>
+        <p>Register your details and face profile to access the attendance system.</p>
+    </div>
 
-/* consent + submit */
-.consent{margin-top:20px;display:grid;gap:12px}
-.check{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;color:var(--muted);font-weight:400;margin:0;cursor:pointer}
-.check input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);flex:none}
-.submit-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:24px}
-.submit-row .btn{padding:13px 28px;font-size:1rem}
-#formMsg{font-size:.92rem}
-#formMsg.bad{color:var(--err)} #formMsg.ok{color:var(--ok)}
+    <form method="POST" id="registrationForm" class="register-card" autocomplete="on">
 
-footer{border-top:1px solid var(--line);padding:28px 16px;text-align:center;color:var(--muted);font-size:.88rem}
-footer strong{color:var(--text)}
-</style>
-</head>
-<body>
-
-<header class="nav">
-  <a class="brand" href="/">NexAttend</a>
-  <nav aria-label="Main">
-    <ul>
-      <li><a href="/">Home</a></li>
-      <li><a href="/register" aria-current="page">Register</a></li>
-      <li><a href="/login">Student login</a></li>
-      <li><a href="/admin">Admin</a></li>
-    </ul>
-  </nav>
-</header>
-
-<main>
-  <h1>Student registration</h1>
-  <p class="lede">Create your account and register your face once. After that, your attendance is marked with a quick face scan.</p>
-
-  <form id="regForm" class="grid" novalidate>
-    <section class="card" aria-labelledby="detailsTitle">
-      <h2 id="detailsTitle">Your details</h2>
-      <p class="sub">Use the same name and register number as on your college records.</p>
-
-      <div class="field">
-        <label for="name">Full name</label>
-        <input id="name" type="text" autocomplete="name" placeholder="e.g. Anitha Rao" required>
-        <div class="err" data-for="name"></div>
-      </div>
-      <div class="field">
-        <label for="roll">Register number / roll number</label>
-        <input id="roll" type="text" autocomplete="off" placeholder="e.g. 22CS101" required>
-        <div class="err" data-for="roll"></div>
-      </div>
-      <div class="field">
-        <label for="mobile">WhatsApp mobile number</label>
-        <input id="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required>
-        <div class="err" data-for="mobile"></div>
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <div class="input-wrap">
-          <input id="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required>
-          <button type="button" class="toggle" id="togglePw" aria-label="Show password">Show</button>
+        <div class="section-heading">
+            <span class="section-number">01</span>
+            <div>
+                <h2>Student Details</h2>
+                <p>Enter your personal and college information.</p>
+            </div>
         </div>
-        <div class="meter" aria-hidden="true"><i id="meterBar"></i></div>
-        <div class="err" data-for="password"></div>
-      </div>
-    </section>
 
-    <section class="card" aria-labelledby="faceTitle">
-      <h2 id="faceTitle">Face scan</h2>
-      <p class="sub">Sit in good light, remove glasses or a mask if you can, and look straight at the camera.</p>
+        <div class="form-grid">
 
-      <div class="stage" id="stage">
-        <video id="video" playsinline muted></video>
-        <canvas id="overlay"></canvas>
-        <img id="snap" alt="Your captured face">
-        <div class="guide"></div>
-        <div class="idle">The camera is off. Select “Start camera” to begin.</div>
-      </div>
-      <div class="bar" aria-hidden="true"><i id="scanBar"></i></div>
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Enter your full name"
+                    autocomplete="name"
+                    required>
+            </div>
 
-      <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Loading face detector…</span></div>
+            <div class="form-group">
+                <label for="reg_no">Register Number / Roll Number</label>
+                <input
+                    type="text"
+                    id="reg_no"
+                    name="reg_no"
+                    placeholder="Enter your register number"
+                    required>
+            </div>
 
-      <div class="row">
-        <button type="button" class="btn" id="startBtn" disabled>Start camera</button>
-        <button type="button" class="btn primary" id="scanBtn" disabled>Scan my face</button>
-        <button type="button" class="btn" id="retakeBtn" hidden>Retake</button>
-        <button type="button" class="btn" id="uploadBtn" disabled>Upload a photo instead</button>
-        <input type="file" id="fileInput" accept="image/*" hidden>
-      </div>
-    </section>
+            <div class="form-group">
+                <label for="mobile">Mobile Number</label>
+                <input
+                    type="tel"
+                    id="mobile"
+                    name="mobile"
+                    placeholder="+91 9876543210"
+                    autocomplete="tel"
+                    required>
+            </div>
 
-    <section class="card" style="grid-column:1/-1" aria-label="Consent and submit">
-      <div class="consent">
-        <label class="check"><input type="checkbox" id="cFace"> I agree to my face data being stored to mark my attendance.</label>
-        <label class="check"><input type="checkbox" id="cWa"> I agree to receive my attendance updates on WhatsApp.</label>
-      </div>
-      <div class="submit-row">
-        <button type="submit" class="btn primary" id="submitBtn" disabled>Complete registration</button>
-        <span id="formMsg" role="status" aria-live="polite"></span>
-      </div>
-    </section>
-  </form>
-</main>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Create a password"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required>
+                <small>Use at least 8 characters.</small>
+            </div>
 
-<footer><strong>NexAttend</strong> · Smart attendance management system<br>© 2026 NexAttend. All rights reserved.</footer>
+        </div>
+
+        <div class="section-heading face-section-heading">
+            <span class="section-number">02</span>
+            <div>
+                <h2>Face Registration</h2>
+                <p>Capture your face to create your attendance profile.</p>
+            </div>
+        </div>
+
+        <section class="face-registration">
+
+            <div class="face-card-header">
+                <div>
+                    <span class="camera-label">BIOMETRIC ENROLLMENT</span>
+                    <h3>Face Detector</h3>
+                    <p>Look directly at your camera and position your face inside the guide.</p>
+                </div>
+
+                <span class="required-label">REQUIRED</span>
+            </div>
+
+            <div class="camera-frame">
+
+                <video
+                    id="registrationVideo"
+                    autoplay
+                    muted
+                    playsinline>
+                </video>
+
+                <div class="camera-placeholder" id="cameraPlaceholder">
+                    <div class="camera-icon">◎</div>
+                    <h3>Camera Preview</h3>
+                    <p>Start your camera to begin face registration.</p>
+                </div>
+
+                <div class="face-oval">
+                    <div class="face-corners"></div>
+                </div>
+
+                <div class="camera-live-label" id="cameraChip">
+                    CAMERA OFF
+                </div>
+
+                <div class="scan-laser" id="scanLaser"></div>
+
+            </div>
+
+            <div class="detector-status" id="registrationStatus" role="status" aria-live="polite">
+                <span class="status-dot"></span>
+                Loading face detector...
+            </div>
+
+            <div class="camera-buttons">
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="startRegistrationCamera"
+                    disabled>
+                    <span>◎</span> START FACE SCAN
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    id="retakeRegistrationFace"
+                    hidden>
+                    SCAN AGAIN
+                </button>
+
+            </div>
+
+            <div class="capture-success" id="registrationResult" hidden>
+                <span class="success-icon">✓</span>
+                <div>
+                    <strong>Face Captured Successfully</strong>
+                    <p>Your face profile is ready for registration.</p>
+                </div>
+            </div>
+
+            <input
+                type="hidden"
+                name="face_descriptor"
+                id="faceDescriptor">
+
+            <p class="camera-privacy">
+                Your face descriptor will be saved with your student record when you submit the form.
+                Your camera is used for face capture only.
+            </p>
+
+        </section>
+
+        <div class="section-heading">
+            <span class="section-number">03</span>
+            <div>
+                <h2>Confirmation</h2>
+                <p>Review and confirm your preferences.</p>
+            </div>
+        </div>
+
+        <div class="consent-area">
+
+            <label class="consent-option">
+                <input
+                    type="checkbox"
+                    name="biometric_consent"
+                    value="yes"
+                    id="biometricConsent"
+                    required>
+
+                <span>
+                    I consent to my face data being processed and stored for attendance management.
+                </span>
+            </label>
+
+            <label class="consent-option">
+                <input
+                    type="checkbox"
+                    name="whatsapp_opt_in"
+                    value="yes">
+
+                <span>
+                    I agree to receive attendance updates and absence notifications through WhatsApp.
+                </span>
+            </label>
+
+        </div>
+
+        <button
+            type="submit"
+            class="btn btn-submit"
+            id="registerSubmit"
+            disabled>
+            COMPLETE REGISTRATION
+            <span>→</span>
+        </button>
+
+        <p class="submit-hint" id="submitHint">
+            Complete your details, capture your face and accept the required consent.
+        </p>
+
+        <div class="login-link">
+            Already registered? <a href="/login">Login here</a>
+        </div>
+
+    </form>
+
+</section>
 
 <script>
-(function () {
-  const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
-  const API_URL = '/api/register';          // change if your backend route is different
-  const SAMPLES_NEEDED = 5;
+(() => {
+    "use strict";
 
-  const $ = (id) => document.getElementById(id);
-  const stage = $('stage'), video = $('video'), overlay = $('overlay'), snap = $('snap');
-  const startBtn = $('startBtn'), scanBtn = $('scanBtn'), retakeBtn = $('retakeBtn'), uploadBtn = $('uploadBtn'), fileInput = $('fileInput');
-  const statusEl = $('status'), statusText = $('statusText'), scanBar = $('scanBar');
-  const submitBtn = $('submitBtn'), formMsg = $('formMsg');
+    const video = document.getElementById("registrationVideo");
+    const statusBox = document.getElementById("registrationStatus");
+    const chip = document.getElementById("cameraChip");
+    const placeholder = document.getElementById("cameraPlaceholder");
+    const laser = document.getElementById("scanLaser");
 
-  let stream = null, scanning = false, modelsReady = false, watching = false;
-  let faceDescriptor = null, facePhoto = null;
-  let detectorOpts = null;
+    const startButton = document.getElementById("startRegistrationCamera");
+    const retakeButton = document.getElementById("retakeRegistrationFace");
 
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  function setStatus(text, kind) {
-    statusText.textContent = text;
-    statusEl.className = 'status' + (kind ? ' ' + kind : '');
-  }
+    const hiddenDescriptor = document.getElementById("faceDescriptor");
+    const submitButton = document.getElementById("registerSubmit");
+    const submitHint = document.getElementById("submitHint");
+    const resultBox = document.getElementById("registrationResult");
 
-  /* ---------- models ---------- */
-  async function loadModels() {
-    try {
-      await new Promise((res) => {               // wait for the deferred face-api script
-        const t = setInterval(() => { if (window.faceapi) { clearInterval(t); res(); } }, 50);
-      });
-      detectorOpts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
-      await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-      ]);
-      modelsReady = true;
-      startBtn.disabled = false;
-      uploadBtn.disabled = false;
-      setStatus('Face detector ready. Select “Start camera”.', 'ok');
-    } catch (e) {
-      console.error(e);
-      setStatus('Could not load the face detector. Check your connection and refresh.', 'bad');
+    const form = document.getElementById("registrationForm");
+
+    const modelSources = [
+        "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights",
+        "https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights"
+    ];
+
+    const librarySources = [
+        "https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/build/face-api.min.js",
+        "https://unpkg.com/face-api.js@0.22.2/build/face-api.min.js"
+    ];
+
+    let cameraStream = null;
+    let scanTimer = null;
+    let modelsReady = false;
+    let scanning = false;
+    let busy = false;
+    let stableFrames = 0;
+
+    function setStatus(message, type = "") {
+        statusBox.className = "detector-status " + type;
+        statusBox.lastChild.textContent = " " + message;
     }
-  }
 
-  /* ---------- camera ---------- */
-  async function startCamera() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatus('This browser cannot open the camera. Use the photo upload instead.', 'bad');
-      return;
-    }
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
-      video.srcObject = stream;
-      await video.play();
-      overlay.width = video.videoWidth; overlay.height = video.videoHeight;
-      stage.className = 'stage live';
-      startBtn.hidden = true; scanBtn.disabled = false;
-      watching = true; watch();
-    } catch (e) {
-      const denied = e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError');
-      setStatus(denied ? 'Camera access was blocked. Allow it in your browser settings, or upload a photo.' : 'No camera found. Upload a photo instead.', 'bad');
-    }
-  }
-  function stopCamera() {
-    watching = false;
-    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
-    video.srcObject = null;
-  }
-
-  // light live check so the student knows when they are positioned well
-  async function watch() {
-    while (watching) {
-      if (!scanning && video.readyState >= 2) {
-        const faces = await faceapi.detectAllFaces(video, detectorOpts);
-        const ctx = overlay.getContext('2d');
-        ctx.clearRect(0, 0, overlay.width, overlay.height);
-        if (faces.length === 0) { stage.classList.remove('ok'); setStatus('No face found. Look straight at the camera.', 'warn'); }
-        else if (faces.length > 1) { stage.classList.remove('ok'); setStatus('More than one face in view. Only you should be in the frame.', 'warn'); }
-        else {
-          const b = faces[0].box;
-          if (b.width < video.videoWidth * 0.22) { stage.classList.remove('ok'); setStatus('Move a little closer.', 'warn'); }
-          else { stage.classList.add('ok'); setStatus('Good. Hold still and select “Scan my face”.', 'ok'); }
-          ctx.strokeStyle = '#3ddc97'; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.width, b.height);
+    function stopCamera() {
+        if (scanTimer) {
+            clearInterval(scanTimer);
+            scanTimer = null;
         }
-      }
-      await sleep(180);
+
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+
+        video.srcObject = null;
+        scanning = false;
+        laser.classList.remove("active");
     }
-  }
 
-  /* ---------- scan ---------- */
-  function average(list) {
-    const out = new Array(128).fill(0);
-    list.forEach((d) => d.forEach((v, i) => { out[i] += v / list.length; }));
-    return out;
-  }
-  function makePhoto(source, w, h) {
-    const c = document.createElement('canvas');
-    const scale = Math.min(1, 320 / w);
-    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.75);
-  }
-  function faceSaved(photo, descriptor) {
-    faceDescriptor = descriptor; facePhoto = photo;
-    snap.src = photo;
-    stage.className = 'stage done';
-    scanBtn.hidden = true; startBtn.hidden = true; retakeBtn.hidden = false;
-    setStatus('Face saved. You can finish registration below.', 'ok');
-    refresh();
-  }
+    function updateSubmitButton() {
+        const requiredFields = form.querySelectorAll(
+            "input[required]"
+        );
 
-  async function scan() {
-    if (scanning) return;
-    scanning = true; scanBtn.disabled = true;
-    stage.classList.remove('ok'); stage.classList.add('scanning');
-    const samples = []; let tries = 0;
-    setStatus('Scanning… keep still and look at the camera.');
-    while (samples.length < SAMPLES_NEEDED && tries < 40) {
-      tries++;
-      const r = await faceapi.detectAllFaces(video, detectorOpts).withFaceLandmarks().withFaceDescriptors();
-      if (r.length === 1 && r[0].detection.box.width > video.videoWidth * 0.22) {
-        samples.push(Array.from(r[0].descriptor));
-        scanBar.style.width = (samples.length / SAMPLES_NEEDED * 100) + '%';
-      }
-      await sleep(220);
+        let fieldsComplete = true;
+
+        requiredFields.forEach(field => {
+            if (field.type === "checkbox") {
+                if (!field.checked) fieldsComplete = false;
+            } else if (!field.value.trim()) {
+                fieldsComplete = false;
+            }
+        });
+
+        const faceReady = hiddenDescriptor.value.length > 0;
+
+        submitButton.disabled = !(fieldsComplete && faceReady);
+
+        if (!faceReady) {
+            submitHint.textContent =
+                "Please capture your face before completing registration.";
+        } else if (!fieldsComplete) {
+            submitHint.textContent =
+                "Please complete all required details and consent.";
+        } else {
+            submitHint.textContent =
+                "Everything is ready. You can now complete your registration.";
+        }
     }
-    stage.classList.remove('scanning');
-    scanning = false; scanBtn.disabled = false;
-    scanBar.style.width = '0';
-    if (samples.length < SAMPLES_NEEDED) {
-      setStatus('Could not get a clear scan. Face the light, keep still and try again.', 'bad');
-      return;
+
+    function loadScript(source) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = source;
+            script.async = true;
+
+            script.onload = () => resolve();
+            script.onerror = () => {
+                script.remove();
+                reject(new Error("Unable to load " + source));
+            };
+
+            document.head.appendChild(script);
+        });
     }
-    const photo = makePhoto(video, video.videoWidth, video.videoHeight);
-    stopCamera();
-    faceSaved(photo, average(samples));
-  }
 
-  async function fromUpload(file) {
-    if (!file) return;
-    setStatus('Checking your photo…');
-    try {
-      const img = await faceapi.bufferToImage(file);
-      const r = await faceapi.detectAllFaces(img, detectorOpts).withFaceLandmarks().withFaceDescriptors();
-      if (r.length !== 1) { setStatus(r.length ? 'Use a photo with only your face in it.' : 'No face found in that photo. Try a clearer, front-facing one.', 'bad'); return; }
-      stopCamera();
-      faceSaved(makePhoto(img, img.naturalWidth, img.naturalHeight), Array.from(r[0].descriptor));
-    } catch (e) {
-      setStatus('That file could not be read as an image.', 'bad');
-    } finally { fileInput.value = ''; }
-  }
+    async function loadFaceLibrary() {
+        if (window.faceapi) return;
 
-  function retake() {
-    faceDescriptor = null; facePhoto = null;
-    retakeBtn.hidden = true; scanBtn.hidden = false;
-    stage.className = 'stage';
-    refresh();
-    startCamera();
-  }
+        let lastError;
 
-  /* ---------- validation ---------- */
-  const rules = {
-    name:     (v) => v.trim().length >= 2 ? '' : 'Enter your full name.',
-    roll:     (v) => /^[A-Za-z0-9\-\/]{3,25}$/.test(v.trim()) ? '' : 'Enter a valid register number (letters and numbers only).',
-    mobile:   (v) => { const d = v.replace(/\D/g, ''); const n = d.length === 12 && d.startsWith('91') ? d.slice(2) : d; return
+        for (const source of librarySources) {
+            try {
+                await loadScript(source);
+                if (window.faceapi) return;
+            } catch (error) {
+                lastError = error;
+            }
+        }
+
+        throw lastError || new Error("Face recognition library unavailable.");
+    }
+
+    async function loadFaceModels() {
+        let lastError;
+
+        for (const source of modelSources) {
+            try {
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.loadFromUri(source),
+                    faceapi.nets.faceLandmark68Net.loadFromUri(source),
+                    faceapi.nets.faceRecognitionNet.loadFromUri(source)
+                ]);
+
+                return;
+            } catch (error) {
+                lastError = error;
+            }
+        }
+
+        throw lastError || new Error("Could not load face recognition models.");
+    }
+
+    async function initializeDetector() {
+        try {
+            setStatus("Loading face recognition library...");
+
+            await loadFaceLibrary();
+
+            setStatus("Loading face recognition models...");
+
+            await loadFaceModels();
+
+            modelsReady = true;
+            startButton.disabled = false;
+
+            setStatus(
+                "Face detector ready. Click START FACE SCAN.",
+                "success"
+            );
+
+        } catch (error) {
+            console.error("Face detector error:", error);
+
+            setStatus(
+                "Face detector could not load. Check your internet connection and refresh the page.",
+                "error"
+            );
+
+            startButton.disabled = true;
+        }
+    }
+
+    async function detectFace() {
+        if (
+            busy ||
+            !modelsReady ||
+            !scanning ||
+            video.readyState < 2 ||
+            hiddenDescriptor.value
+        ) {
+            return;
+        }
+
+        busy = true;
+
+        try {
+            const detection = await faceapi
+                .detectSingleFace(
+                    video,
+                    new faceapi.TinyFaceDetectorOptions({
+                        inputSize: 320,
+                        scoreThreshold: 0.5
+                    })
+                )
+                .withFaceLandmarks()
+                .withFaceDescriptor();
+
+            if (!detection) {
+                stableFrames = 0;
+                setStatus(
+                    "No face detected. Move closer and look at the camera."
+                );
+                return;
+            }
+
+            stableFrames++;
+
+            setStatus(
+                "Face detected. Hold still... " +
+                Math.min(stableFrames, 3) + "/3",
+                "success"
+            );
+
+            if (stableFrames >= 3) {
+                const descriptor = Array.from(detection.descriptor);
+
+                if (descriptor.length !== 128) {
+                    throw new Error("Invalid face descriptor.");
+                }
+
+                hiddenDescriptor.value = JSON.stringify(descriptor);
+
+                resultBox.hidden = false;
+                chip.textContent = "FACE CAPTURED";
+
+                setStatus(
+                    "Face captured successfully!",
+                    "success"
+                );
+
+                stopCamera();
+
+                startButton.hidden = true;
+                retakeButton.hidden = false;
+
+                updateSubmitButton();
+            }
+
+        } catch (error) {
+            console.error(error);
+
+            setStatus(
+                "Face scan error. Please try again.",
+                "error"
+            );
+
+        } finally {
+            busy = false;
+        }
+    }
+
+    startButton.addEventListener("click", async () => {
+        if (!modelsReady) {
+            setStatus("Face detector is still loading.", "error");
+            return;
+        }
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+            setStatus(
+                "Camera access is unavailable. Open this website using HTTPS in a supported browser.",
+                "error"
+            );
+            return;
+        }
+
+        try {
+            startButton.disabled = true;
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "user",
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                },
+                audio: false
+            });
+
+            video.srcObject = cameraStream;
+            await video.play();
+
+            placeholder.style.display = "none";
+            chip.textContent = "CAMERA LIVE";
+
+            scanning = true;
+            stableFrames = 0;
+
+            laser.classList.add("active");
+
+            setStatus(
+                "Camera is active. Center your face inside the oval.",
+                "success"
+            );
+
+            scanTimer = setInterval(detectFace, 700);
+
+        } catch (error) {
+            console.error(error);
+
+            stopCamera();
+
+            setStatus(
+                "Camera could not start. Allow camera permission in your browser and try again.",
+                "error"
+            );
+
+            startButton.disabled = false;
+        }
+    });
+
+    retakeButton.addEventListener("click", () => {
+        stopCamera();
+
+        hiddenDescriptor.value = "";
+        stableFrames = 0;
+
+        resultBox.hidden = true;
+        placeholder.style.display = "flex";
+
+        chip.textContent = "CAMERA OFF";
+
+        startButton.hidden = false;
+        startButton.disabled = !modelsReady;
+
+        retakeButton.hidden = true;
+
+        setStatus(
+            modelsReady
+                ? "Ready. Click START FACE SCAN."
+                : "Face detector is not ready.",
+            modelsReady ? "success" : "error"
+        );
+
+        updateSubmitButton();
+    });
+
+    form.addEventListener("input", updateSubmitButton);
+    form.addEventListener("change", updateSubmitButton);
+
+    form.addEventListener("submit", event => {
+        if (!hiddenDescriptor.value) {
+            event.preventDefault();
+            setStatus("Please capture your face before registering.", "error");
+            return;
+        }
+
+        if (!document.getElementById("biometricConsent").checked) {
+            event.preventDefault();
+            setStatus("Please accept the required face-data consent.", "error");
+        }
+    });
+
+    window.addEventListener("beforeunload", stopCamera);
+
+    updateSubmitButton();
+    initializeDetector();
+
+})();
+</script>
+
+{% endblock %}
