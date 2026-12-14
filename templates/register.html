@@ -3,68 +3,89 @@
 {% block content %}
 
 <section class="panel register-panel">
+  <span class="eyebrow">NEXATTEND · STUDENT ENROLLMENT</span>
   <h1>Student Registration</h1>
-  <p>Enter your details and register your face.</p>
+  <p class="muted">Enter your details and register your face.</p>
 
-  <form method="POST" id="registrationForm">
+  <form method="POST" id="registrationForm" autocomplete="on">
 
-    <h2>Student Details</h2>
+    <h2 class="registration-section-title">Student Details</h2>
 
-    <label>Full Name</label>
-    <input type="text" name="name" placeholder="Enter full name" required>
+    <div class="form-grid">
+      <label>Full Name
+        <input type="text" name="name" placeholder="Enter your full name" required>
+      </label>
 
-    <label>Register Number / Roll Number</label>
-    <input type="text" name="reg_no" placeholder="Enter register number" required>
+      <label>Register Number / Roll Number
+        <input type="text" name="reg_no" placeholder="Enter register number" required>
+      </label>
 
-    <label>Mobile Number</label>
-    <input type="tel" name="mobile" placeholder="+91 9876543210" required>
+      <label>Mobile Number
+        <input type="tel" name="mobile" placeholder="+91 9876543210" required>
+      </label>
 
-    <label>Password</label>
-    <input type="password" name="password" minlength="8" placeholder="Create password" required>
-
-    <hr>
-
-    <h2>Face Detector (Required)</h2>
-    <p>Start the camera and look directly at it.</p>
-
-    <div style="background:#111;padding:12px;border-radius:12px;text-align:center">
-      <video id="registrationVideo"
-        autoplay muted playsinline
-        style="width:100%;max-width:500px;border-radius:12px">
-      </video>
+      <label>Password
+        <input type="password" name="password" placeholder="Create password" minlength="8" required>
+      </label>
     </div>
 
-    <p id="registrationStatus">Loading face detector...</p>
+    <section class="registration-camera">
+      <div class="registration-camera-head">
+        <div>
+          <span class="eyebrow">REQUIRED STEP</span>
+          <h2>Face Detector</h2>
+          <p class="muted">Look directly at the camera and keep your face inside the guide.</p>
+        </div>
+        <span class="required-tag">FACE REQUIRED</span>
+      </div>
 
-    <button type="button" id="startRegistrationCamera">
-      Start Face Scan
-    </button>
+      <div class="camera-view registration-camera-view">
+        <video id="registrationVideo" autoplay muted playsinline></video>
+        <div class="face-guide"><span></span></div>
+        <div class="camera-chip" id="registrationCameraChip">CAMERA OFF</div>
+      </div>
 
-    <button type="button" id="retakeRegistrationFace" hidden>
-      Scan Again
-    </button>
+      <div class="camera-status" id="registrationStatus">
+        Loading face detector...
+      </div>
 
-    <p id="registrationResult" hidden style="color:green">
-      Face captured successfully!
-    </p>
+      <div class="camera-controls">
+        <button class="btn secondary" type="button" id="startRegistrationCamera" disabled>
+          START FACE SCAN
+        </button>
+        <button class="btn ghost" type="button" id="retakeRegistrationFace" hidden>
+          SCAN AGAIN
+        </button>
+      </div>
 
-    <input type="hidden" name="face_descriptor" id="faceDescriptor">
+      <div class="camera-result good" id="registrationResult" hidden>
+        Face captured successfully!
+      </div>
 
-    <label>
-      <input type="checkbox" name="biometric_consent"
-        value="yes" required>
+      <input type="hidden" name="face_descriptor" id="faceDescriptor">
+
+      <p class="camera-note">
+        Your face profile will be saved when you complete registration.
+      </p>
+    </section>
+
+    <label class="consent">
+      <input type="checkbox" name="biometric_consent" value="yes" required>
       I agree to face data storage for attendance.
     </label>
 
-    <label>
+    <label class="consent">
       <input type="checkbox" name="whatsapp_opt_in" value="yes">
       I agree to receive attendance WhatsApp notifications.
     </label>
 
-    <button type="submit" id="registerSubmit" disabled>
-      Complete Registration
+    <button class="btn register-submit" id="registerSubmit" type="submit" disabled>
+      COMPLETE REGISTRATION
     </button>
 
+    <p class="muted" id="submitHint">
+      Complete all details and capture your face to register.
+    </p>
   </form>
 </section>
 
@@ -74,15 +95,17 @@
 (() => {
   const video = document.getElementById("registrationVideo");
   const status = document.getElementById("registrationStatus");
+  const chip = document.getElementById("registrationCameraChip");
   const start = document.getElementById("startRegistrationCamera");
   const retake = document.getElementById("retakeRegistrationFace");
   const hidden = document.getElementById("faceDescriptor");
-  const result = document.getElementById("registrationResult");
   const submit = document.getElementById("registerSubmit");
+  const hint = document.getElementById("submitHint");
+  const result = document.getElementById("registrationResult");
   const form = document.getElementById("registrationForm");
 
   const modelUrl =
-    "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+    "https://cdn.jsdelivr.net/gh/justadudewho4k/face-api.js@master/weights";
 
   let stream = null;
   let timer = null;
@@ -90,36 +113,30 @@
   let busy = false;
   let stableFrames = 0;
 
-  function message(text) {
-    status.textContent = text;
+  function say(message, kind = "") {
+    status.textContent = message;
+    status.className = "camera-status " + kind;
   }
 
   function stopCamera() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
+    if (timer) clearInterval(timer);
+    timer = null;
 
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-      stream = null;
-    }
-
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
     video.srcObject = null;
   }
 
-  function updateButton() {
-    const fields = ["name", "reg_no", "mobile", "password"];
+  function updateSubmit() {
+    const fields = [...form.querySelectorAll("input[required]")];
 
-    const detailsComplete = fields.every(name =>
-      form.elements[name].value.trim() !== ""
+    const complete = fields.every(field =>
+      field.type === "checkbox"
+        ? field.checked
+        : field.value.trim() !== ""
     );
 
-    const consent =
-      form.elements["biometric_consent"].checked;
-
-    submit.disabled =
-      !(detailsComplete && consent && hidden.value);
+    submit.disabled = !(complete && hidden.value);
   }
 
   async function loadModels() {
@@ -136,18 +153,16 @@
 
       modelsReady = true;
       start.disabled = false;
-      message("Face detector ready. Click Start Face Scan.");
+      say("Face detector ready. Click START FACE SCAN.", "good");
 
     } catch (error) {
-      message("Face detector loading failed: " + error.message);
+      say("Could not load face detector. Refresh and try again.", "bad");
     }
   }
 
   async function detectFace() {
-    if (
-      busy || !modelsReady || !stream ||
-      video.readyState < 2 || hidden.value
-    ) return;
+    if (busy || !stream || !modelsReady || hidden.value) return;
+    if (video.readyState < 2) return;
 
     busy = true;
 
@@ -165,14 +180,14 @@
 
       if (!detection) {
         stableFrames = 0;
-        message("No face detected. Look directly at the camera.");
+        say("No face detected. Look straight at the camera.");
         return;
       }
 
       stableFrames++;
 
-      message("Face detected. Hold still... " +
-        Math.min(stableFrames, 3) + "/3");
+      say("Face detected. Hold still... " +
+        Math.min(stableFrames, 3) + "/3", "good");
 
       if (stableFrames >= 3) {
         hidden.value = JSON.stringify(
@@ -180,18 +195,23 @@
         );
 
         result.hidden = false;
-        message("Face captured successfully!");
+        chip.textContent = "FACE CAPTURED";
+
+        say("Face captured successfully!", "good");
+
+        hint.textContent =
+          "Your face will be saved when you complete registration.";
 
         stopCamera();
+
         start.hidden = true;
         retake.hidden = false;
 
-        updateButton();
+        updateSubmit();
       }
 
     } catch (error) {
-      message("Face scan error: " + error.message);
-
+      say("Face scan failed. Please try again.", "bad");
     } finally {
       busy = false;
     }
@@ -199,10 +219,7 @@
 
   start.addEventListener("click", async () => {
     try {
-      if (!modelsReady) {
-        message("Please wait for the face detector to load.");
-        return;
-      }
+      if (!modelsReady) return;
 
       stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -216,13 +233,15 @@
       video.srcObject = stream;
       await video.play();
 
+      chip.textContent = "CAMERA LIVE";
       start.disabled = true;
-      message("Camera started. Keep your face visible.");
+
+      say("Camera started. Keep your face inside the guide.", "good");
 
       timer = setInterval(detectFace, 650);
 
     } catch (error) {
-      message("Camera could not start: " + error.message);
+      say("Camera could not start. Check camera permission.", "bad");
       start.disabled = false;
     }
   });
@@ -234,28 +253,29 @@
     stableFrames = 0;
     result.hidden = true;
 
+    chip.textContent = "CAMERA OFF";
     start.hidden = false;
     start.disabled = !modelsReady;
     retake.hidden = true;
 
-    message("Click Start Face Scan to scan again.");
-    updateButton();
+    say("Click START FACE SCAN to scan again.");
+    updateSubmit();
   });
 
-  form.addEventListener("input", updateButton);
-  form.addEventListener("change", updateButton);
+  form.addEventListener("input", updateSubmit);
+  form.addEventListener("change", updateSubmit);
 
   form.addEventListener("submit", event => {
     if (!hidden.value) {
       event.preventDefault();
-      message("Please capture your face before registering.");
+      say("Please scan your face before registration.", "bad");
     }
   });
 
   window.addEventListener("beforeunload", stopCamera);
 
   start.disabled = true;
-  updateButton();
+  updateSubmit();
   loadModels();
 })();
 </script>
