@@ -1,1 +1,56 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NexAttend</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body><nav><a class="brand" href="/">NEX<span>ATTEND</span></a><div class="nav-links"><a href="/register">Register</a><a href="/login">Student Login</a><a href="/admin/login">Admin</a>{% if session.get('role') %}<a href="/logout">Logout</a>{% endif %}</div></nav><main>{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}{% block content %}{% endblock %}</main><footer>NexAttend · Smart Student Attendance</footer></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090d">
+    <title>{% block title %}NexAttend | Smart Attendance{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20">
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="brand">
+            NEX<span>ATTEND</span>
+            <small>SMART ATTENDANCE</small>
+        </a>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/register">Register</a>
+            <a href="/login">Student Login</a>
+            <a href="/admin/login">Admin</a>
+            {% if session.get('role') %}
+                <a href="/logout">Logout</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="main-container">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+    </main>
+
+    <footer class="footer">
+        <span>NEX<span class="red-text">ATTEND</span></span>
+        <p>Smart Student Attendance Management System</p>
+        <small>© 2026 NexAttend. All rights reserved.</small>
+    </footer>
+
+</body>
+</html>
