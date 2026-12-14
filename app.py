@@ -207,6 +207,66 @@ def update_whatsapp_consent():
     return redirect(url_for("student_dashboard"))
 
 
+# ---------------------------------------------------------------
+# NEW: student marks their OWN attendance with their face
+# ---------------------------------------------------------------
+@app.route("/student/scan")
+@student_required
+def student_scan():
+    face_registered = False
+    try:
+        rows = db_request("GET", "students", params={
+            "select": "face_descriptor", "reg_no": f"eq.{session['reg_no']}", "limit": "1"
+        })
+        face_registered = bool(rows and valid_descriptor(rows[0].get("face_descriptor")))
+    except Exception as exc:
+        flash(str(exc), "error")
+    return render_template("student_scan.html", face_registered=face_registered, name=session.get("name", ""))
+
+
+@app.route("/api/face/self-attendance", methods=["POST"])
+@student_required
+def api_face_self_attendance():
+    """A logged-in student marks their OWN attendance. The scanned face is compared
+    only against that student's saved face, so nobody can mark someone else present."""
+    payload = request.get_json(silent=True) or {}
+    descriptor = payload.get("descriptor")
+    if not valid_descriptor(descriptor):
+        return jsonify(ok=False, recognized=False, message="No clear face detected. Look at the camera."), 400
+    try:
+        reg_no, name = session["reg_no"], session.get("name", "")
+        rows = db_request("GET", "students", params={
+            "select": "face_descriptor,biometric_consent", "reg_no": f"eq.{reg_no}", "limit": "1"
+        })
+        saved = rows[0].get("face_descriptor") if rows else None
+        if not rows or not rows[0].get("biometric_consent") or not valid_descriptor(saved):
+            return jsonify(ok=True, recognized=False, message="No face registered for your account.")
+
+        if face_distance(descriptor, saved) > FACE_MATCH_THRESHOLD:
+            return jsonify(ok=True, recognized=False, message="Face does not match your account. Try again.")
+
+        now = india_now()
+        date_text = now.strftime("%Y-%m-%d")
+        existing = db_request("GET", "attendance", params={
+            "select": "id", "reg_no": f"eq.{reg_no}", "date": f"eq.{date_text}", "limit": "1"
+        })
+        if existing:
+            return jsonify(ok=True, recognized=True, already_present=True, name=name,
+                           message="You are already marked Present today.")
+        try:
+            db_request("POST", "attendance", json=[{
+                "reg_no": reg_no, "name": name, "date": date_text,
+                "time": now.strftime("%H:%M:%S"), "status": "Present", "method": "Face Recognition"
+            }])
+        except Exception as exc:
+            if "23505" in str(exc) or "duplicate key" in str(exc).lower():
+                return jsonify(ok=True, recognized=True, already_present=True, name=name,
+                               message="You are already marked Present today.")
+            raise
+        return jsonify(ok=True, recognized=True, already_present=False, name=name,
+                       message=f"Attendance marked PRESENT for {name}.")
+    except Exception as exc:
+        return jsonify(ok=False, recognized=False, message=str(exc)), 500
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
