@@ -213,7 +213,7 @@ def update_whatsapp_consent():
 
 
 # ---------------------------------------------------------------
-# NEW: student marks their OWN attendance with their face
+# Student marks their OWN attendance with their face
 # ---------------------------------------------------------------
 @app.route("/student/scan")
 @student_required
@@ -232,10 +232,10 @@ def student_scan():
 @app.route("/api/face/self-attendance", methods=["GET", "POST"])
 @student_required
 def api_face_self_attendance():
-    if request.method == "GET":
-        return redirect(url_for("student_scan"))
     """A logged-in student marks their OWN attendance. The scanned face is compared
     only against that student's saved face, so nobody can mark someone else present."""
+    if request.method == "GET":
+        return redirect(url_for("student_scan"))
     payload = request.get_json(silent=True) or {}
     descriptor = payload.get("descriptor")
     if not valid_descriptor(descriptor):
@@ -320,7 +320,7 @@ def admin_dashboard():
                            today=today, present_count=len(present_students), absent_count=len(absent_students))
 
 # ---------------------------------------------------------------
-# NEW: admin can mark a student Present manually, and delete a student
+# Admin can mark a student Present manually, and delete a student
 # ---------------------------------------------------------------
 @app.route("/admin/mark-present", methods=["GET", "POST"])
 @admin_required
@@ -380,12 +380,51 @@ def admin_delete_student():
     return redirect(url_for("admin_dashboard"))
 
 
+# ---------------------------------------------------------------
+# Compatibility route: the older admin page sends "Mark Present" to /admin/attendance
+# ---------------------------------------------------------------
+@app.route("/admin/attendance", methods=["GET", "POST"])
+@admin_required
+def admin_attendance():
+    values = request.values
+    reg_no = (values.get("reg_no") or values.get("student_id") or values.get("regno")
+              or values.get("id") or "").strip()
+    status = (values.get("status") or "Present").strip().capitalize()
+    if status not in ("Present", "Absent"):
+        status = "Present"
+    if not reg_no:
+        return redirect(url_for("admin_dashboard"))
+    try:
+        rows = db_request("GET", "students", params={
+            "select": "reg_no,name", "reg_no": f"eq.{reg_no}", "limit": "1"
+        })
+        if not rows:
+            flash("Student not found.", "error")
+            return redirect(url_for("admin_dashboard"))
+        student = rows[0]
+        now = india_now()
+        date_text = now.strftime("%Y-%m-%d")
+        existing = db_request("GET", "attendance", params={
+            "select": "id", "reg_no": f"eq.{reg_no}", "date": f"eq.{date_text}", "limit": "1"
+        })
+        if existing:
+            db_request("PATCH", "attendance", params={"id": f"eq.{existing[0]['id']}"},
+                       json={"status": status, "method": "Manual (Admin)"})
+        else:
+            db_request("POST", "attendance", json=[{
+                "reg_no": reg_no, "name": student["name"], "date": date_text,
+                "time": now.strftime("%H:%M:%S"), "status": status, "method": "Manual (Admin)"
+            }])
+        flash(f"{student['name']} marked {status}.", "success")
+    except Exception as exc:
+        flash(f"Could not mark attendance: {exc}", "error")
+    return redirect(url_for("admin_dashboard"))
+
+
 @app.route("/admin/scan")
 @admin_required
 def admin_scan():
     return render_template("face_camera.html", mode="recognize", student_name=None)
-
-
 
 
 @app.route("/api/face/recognize", methods=["GET", "POST"])
@@ -439,8 +478,6 @@ def api_face_recognize():
                        message=f"Attendance marked PRESENT for {best_student['name']}.")
     except Exception as exc:
         return jsonify(ok=False, recognized=False, message=str(exc)), 500
-
-
 
 
 @app.route("/admin/notify-absent", methods=["GET", "POST"])
