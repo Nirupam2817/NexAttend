@@ -151,7 +151,10 @@ def register():
             flash("Registration and face registration completed successfully. Please log in.", "success")
             return redirect(url_for("login"))
         except Exception as exc:
-            flash(str(exc), "error")
+            if "23505" in str(exc) or "duplicate key" in str(exc).lower():
+                flash("This register number is already registered. Please log in instead.", "error")
+            else:
+                flash(str(exc), "error")
     return render_template("register.html")
 
 @app.route("/login", methods=["GET", "POST"])
