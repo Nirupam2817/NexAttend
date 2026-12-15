@@ -319,6 +319,67 @@ def admin_dashboard():
                            absent_students=absent_students, present_students=present_students,
                            today=today, present_count=len(present_students), absent_count=len(absent_students))
 
+# ---------------------------------------------------------------
+# NEW: admin can mark a student Present manually, and delete a student
+# ---------------------------------------------------------------
+@app.route("/admin/mark-present", methods=["GET", "POST"])
+@admin_required
+def admin_mark_present():
+    if request.method == "GET":
+        return redirect(url_for("admin_dashboard"))
+    reg_no = request.form.get("reg_no", "").strip()
+    if not reg_no:
+        flash("No student selected.", "error")
+        return redirect(url_for("admin_dashboard"))
+    try:
+        rows = db_request("GET", "students", params={
+            "select": "reg_no,name", "reg_no": f"eq.{reg_no}", "limit": "1"
+        })
+        if not rows:
+            flash("Student not found.", "error")
+            return redirect(url_for("admin_dashboard"))
+        student = rows[0]
+        now = india_now()
+        date_text = now.strftime("%Y-%m-%d")
+        existing = db_request("GET", "attendance", params={
+            "select": "id", "reg_no": f"eq.{reg_no}", "date": f"eq.{date_text}", "limit": "1"
+        })
+        if existing:
+            flash(f"{student['name']} is already marked Present today.", "success")
+        else:
+            db_request("POST", "attendance", json=[{
+                "reg_no": reg_no, "name": student["name"], "date": date_text,
+                "time": now.strftime("%H:%M:%S"), "status": "Present", "method": "Manual (Admin)"
+            }])
+            flash(f"{student['name']} marked Present.", "success")
+    except Exception as exc:
+        flash(f"Could not mark attendance: {exc}", "error")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/delete-student", methods=["GET", "POST"])
+@admin_required
+def admin_delete_student():
+    if request.method == "GET":
+        return redirect(url_for("admin_dashboard"))
+    reg_no = request.form.get("reg_no", "").strip()
+    if not reg_no:
+        flash("No student selected.", "error")
+        return redirect(url_for("admin_dashboard"))
+    try:
+        # remove the student's related records first, then the student
+        db_request("DELETE", "attendance", params={"reg_no": f"eq.{reg_no}"})
+        try:
+            db_request("DELETE", "whatsapp_notifications", params={"reg_no": f"eq.{reg_no}"})
+        except Exception:
+            pass
+        db_request("DELETE", "students", params={"reg_no": f"eq.{reg_no}"})
+        flash(f"Student {reg_no} and their attendance records were deleted.", "success")
+    except Exception as exc:
+        flash(f"Could not delete student: {exc}", "error")
+    return redirect(url_for("admin_dashboard"))
+
+
 @app.route("/admin/scan")
 @admin_required
 def admin_scan():
