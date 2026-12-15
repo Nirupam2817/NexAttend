@@ -1,996 +1,294 @@
-
-{% extends "base.html" %}
-{% block title %}Student Registration | NexAttend{% endblock %}
-
-{% block content %}
-
-<style>
-/* NEXATTEND REGISTRATION PORTAL */
-
-.enroll-page {
-    max-width: 1050px;
-    margin: 25px auto 65px;
-    color: #f8f8fc;
-}
-
-.enroll-heading {
-    text-align: center;
-    margin-bottom: 32px;
-}
-
-.enroll-eyebrow {
-    color: #ff4164;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 3px;
-    margin-bottom: 13px;
-}
-
-.enroll-heading h1 {
-    font-size: clamp(30px, 5vw, 43px);
-    font-weight: 800;
-    margin-bottom: 12px;
-}
-
-.enroll-heading h1 span {
-    color: #ff3155;
-}
-
-.enroll-heading p {
-    color: #a5a5b3;
-    font-size: 14px;
-    line-height: 1.7;
-}
-
-.portal-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr);
-    gap: 22px;
-    align-items: start;
-}
-
-.enroll-card,
-.info-card {
-    background: linear-gradient(145deg, #191922, #101017);
-    border: 1px solid #343440;
-    border-radius: 19px;
-    box-shadow: 0 18px 50px #0005;
-}
-
-.enroll-card {
-    padding: 30px;
-}
-
-.info-card {
-    padding: 24px;
-}
-
-.section-heading {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    margin-bottom: 24px;
-}
-
-.section-number {
-    width: 43px;
-    height: 43px;
-    min-width: 43px;
-    display: grid;
-    place-items: center;
-    color: #ff6680;
-    background: #351522;
-    border: 1px solid #773047;
-    border-radius: 12px;
-    font-weight: 800;
-}
-
-.section-heading h2 {
-    font-size: 18px;
-    margin: 0 0 5px;
-}
-
-.section-heading p {
-    color: #9999aa;
-    font-size: 12px;
-    margin: 0;
-}
-
-.enroll-fields {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-}
-
-.enroll-fields label {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    min-width: 0;
-}
-
-.enroll-fields label span {
-    color: #e5e5ed;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.enroll-fields input {
-    width: 100%;
-    height: 49px;
-    padding: 0 14px;
-    color: white;
-    background: #0b0b12;
-    border: 1px solid #3b3b48;
-    border-radius: 9px;
-    outline: none;
-    font-size: 13px;
-    transition: .2s;
-}
-
-.enroll-fields input:focus {
-    border-color: #ff3155;
-    box-shadow: 0 0 0 3px #ff315522;
-}
-
-.enroll-fields input::placeholder {
-    color: #747481;
-}
-
-.field-hint {
-    color: #888896;
-    font-size: 10px;
-    line-height: 1.5;
-}
-
-.enroll-divider {
-    height: 1px;
-    background: #343440;
-    margin: 30px 0;
-}
-
-/* CAMERA */
-
-.face-enroll-box {
-    padding: 18px;
-    background: #0b0b11;
-    border: 1px solid #343440;
-    border-radius: 14px;
-}
-
-.face-camera-frame {
-    position: relative;
-    width: 100%;
-    height: 320px;
-    overflow: hidden;
-    background: #050509;
-    border: 1px solid #444451;
-    border-radius: 12px;
-}
-
-.face-camera-frame video {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform: scaleX(-1);
-}
-
-.face-camera-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    background: #0002;
-}
-
-.face-oval {
-    width: 155px;
-    height: 205px;
-    border: 2px dashed #ff5472;
-    border-radius: 50%;
-    box-shadow: 0 0 25px #ff315522;
-}
-
-.camera-overlay-text {
-    margin-top: 15px;
-    padding: 8px 12px;
-    color: white;
-    background: #000b;
-    border-radius: 5px;
-    font-size: 10px;
-    font-weight: 800;
-    text-align: center;
-}
-
-.camera-live-label {
-    position: absolute;
-    top: 13px;
-    left: 13px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    color: white;
-    background: #000b;
-    border-radius: 20px;
-    font-size: 10px;
-    font-weight: 800;
-}
-
-.live-dot {
-    width: 8px;
-    height: 8px;
-    background: #888;
-    border-radius: 50%;
-}
-
-.live-dot.active {
-    background: #43e995;
-    box-shadow: 0 0 9px #43e995;
-}
-
-.face-status {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 15px 0;
-    padding: 13px;
-    color: #c8c8d2;
-    background: #191922;
-    border: 1px solid #343440;
-    border-radius: 9px;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-.face-status.success {
-    color: #8cf0b6;
-    background: #123525;
-    border-color: #276b46;
-}
-
-.face-status.error {
-    color: #ff9aaa;
-    background: #3b1720;
-    border-color: #8b263d;
-}
-
-.status-indicator {
-    width: 9px;
-    height: 9px;
-    min-width: 9px;
-    background: #ff3155;
-    border-radius: 50%;
-}
-
-.face-buttons {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.enroll-button {
-    min-height: 46px;
-    padding: 12px 19px;
-    color: white;
-    background: linear-gradient(135deg, #ff3155, #c90032);
-    border: 0;
-    border-radius: 9px;
-    font-size: 11px;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.enroll-button.secondary {
-    color: #ff7189;
-    background: #32121e;
-    border: 1px solid #793047;
-}
-
-.enroll-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-.face-success {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 15px;
-    padding: 15px;
-    color: #8cf0b6;
-    background: #123525;
-    border: 1px solid #276b46;
-    border-radius: 10px;
-}
-
-.success-check {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    display: grid;
-    place-items: center;
-    background: #1c6841;
-    border-radius: 50%;
-    font-size: 19px;
-}
-
-.face-success strong {
-    font-size: 13px;
-}
-
-.face-success p {
-    margin-top: 4px;
-    color: #b1e8c8;
-    font-size: 11px;
-}
-
-.face-instruction {
-    margin-top: 15px;
-    color: #9999aa;
-    font-size: 11px;
-    line-height: 1.7;
-}
-
-/* CONSENT */
-
-.consent-area {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 17px;
-    background: #101018;
-    border: 1px solid #343440;
-    border-radius: 11px;
-}
-
-.enroll-consent {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    color: #d0d0da;
-    font-size: 12px;
-    line-height: 1.7;
-    cursor: pointer;
-}
-
-.enroll-consent input {
-    width: 17px;
-    height: 17px;
-    min-width: 17px;
-    margin-top: 3px;
-    accent-color: #ff3155;
-}
-
-/* SUBMIT */
-
-.complete-registration {
-    width: 100%;
-    min-height: 54px;
-    margin-top: 22px;
-    padding: 15px;
-    color: white;
-    background: linear-gradient(135deg, #ff3155, #c90032);
-    border: 0;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    cursor: pointer;
-    transition: .2s;
-}
-
-.complete-registration:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 9px 25px #ff315533;
-}
-
-.complete-registration:disabled {
-    opacity: .4;
-    cursor: not-allowed;
-}
-
-.registration-hint {
-    margin-top: 12px;
-    color: #9999aa;
-    font-size: 11px;
-    line-height: 1.7;
-    text-align: center;
-}
-
-/* SIDE INFORMATION */
-
-.info-card h3 {
-    font-size: 17px;
-    margin-bottom: 20px;
-}
-
-.info-item {
-    display: flex;
-    gap: 13px;
-    padding: 16px 0;
-    border-bottom: 1px solid #30303d;
-}
-
-.info-item:last-child {
-    border-bottom: 0;
-}
-
-.info-icon {
-    width: 37px;
-    height: 37px;
-    min-width: 37px;
-    display: grid;
-    place-items: center;
-    color: #ff6680;
-    background: #351522;
-    border-radius: 10px;
-}
-
-.info-item strong {
-    display: block;
-    font-size: 12px;
-    margin-bottom: 5px;
-}
-
-.info-item p {
-    color: #9999aa;
-    font-size: 11px;
-    line-height: 1.6;
-}
-
-.security-note {
-    margin-top: 18px;
-    padding: 14px;
-    color: #b8b8c5;
-    background: #1a1a25;
-    border: 1px solid #343440;
-    border-radius: 10px;
-    font-size: 11px;
-    line-height: 1.7;
-}
-
-/* FEEDBACK */
-
-.registration-message {
-    display: none;
-    margin-top: 16px;
-    padding: 14px;
-    border-radius: 9px;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-.registration-message.show {
-    display: block;
-}
-
-.registration-message.error {
-    color: #ff9aaa;
-    background: #3b1720;
-    border: 1px solid #8b263d;
-}
-
-.registration-message.success {
-    color: #8cf0b6;
-    background: #123525;
-    border: 1px solid #276b46;
-}
-
-[hidden] {
-    display: none !important;
-}
-
-@media (max-width: 800px) {
-    .portal-layout {
-        grid-template-columns: 1fr;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration | NexAttend</title>
+  <style>
+    :root{
+      --bg:#07070d; --card:#11111b; --card2:#171724; --line:rgba(255,255,255,.09);
+      --text:#f4f4f8; --muted:#9a9ab0; --red:#e11d48; --red2:#be123c; --green:#22c55e; --warn:#f87171;
     }
-
-    .info-card {
-        order: 2;
-    }
-}
-
-@media (max-width: 600px) {
-    .enroll-card {
-        padding: 19px 14px;
-    }
-
-    .enroll-fields {
-        grid-template-columns: 1fr;
-    }
-
-    .face-camera-frame {
-        height: 250px;
-    }
-
-    .face-oval {
-        width: 125px;
-        height: 175px;
-    }
-}
-</style>
-
-<section class="enroll-page">
-
-    <div class="enroll-heading">
-        <div class="enroll-eyebrow">NEXATTEND · SMART CAMPUS SYSTEM</div>
-        <h1>Create Your <span>Student Account</span></h1>
-        <p>Register once to access face-based attendance and your student dashboard.</p>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+      background:radial-gradient(900px 500px at 15% -10%,rgba(225,29,72,.18),transparent 60%),
+                 radial-gradient(700px 400px at 100% 10%,rgba(99,102,241,.12),transparent 60%),var(--bg);
+      display:flex;justify-content:center;padding:28px 16px 48px}
+    .wrap{width:100%;max-width:620px}
+    .top{text-align:center;margin-bottom:22px}
+    .logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;letter-spacing:.3px}
+    .logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--red),var(--red2));display:grid;place-items:center;font-style:normal}
+    h1{margin:14px 0 6px;font-size:1.9rem}
+    .sub{color:var(--muted);margin:0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+    .step{display:flex;gap:12px;align-items:center;margin:4px 0 16px}
+    .num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85rem;background:rgba(225,29,72,.15);color:#fb7185;border:1px solid rgba(225,29,72,.4)}
+    .step h2{margin:0;font-size:1.08rem}
+    .step p{margin:2px 0 0;font-size:.85rem;color:var(--muted)}
+    .section+.section{margin-top:26px;padding-top:24px;border-top:1px solid var(--line)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .full{grid-column:1/-1}
+    @media(max-width:560px){.grid{grid-template-columns:1fr}.card{padding:20px}}
+    label.lbl{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}
+    .input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0b0b14;color:var(--text);font-size:.98rem;outline:none;transition:.15s}
+    .input::placeholder{color:#62627a}
+    .input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(225,29,72,.18)}
+    .pw{position:relative}
+    .pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);cursor:pointer;font-size:.8rem;padding:6px 8px}
+    .hint{font-size:.78rem;color:var(--muted);margin-top:5px}
+    /* face box */
+    .face{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px}
+    .face-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+    .face-head b{font-size:.95rem}
+    .badge{font-size:.7rem;font-weight:700;letter-spacing:.6px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+    .badge.on{background:rgba(250,204,21,.15);color:#facc15}
+    .badge.done{background:rgba(34,197,94,.15);color:var(--green)}
+    .cam{position:relative;width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#05050a;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.14)}
+    .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+    .cam.live video{display:block}
+    .cam.live{border-style:solid;border-color:rgba(225,29,72,.5)}
+    .oval{position:absolute;width:44%;height:72%;border:3px solid rgba(255,255,255,.75);border-radius:50%;display:none;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+    .cam.live .oval{display:block}
+    .cam.ok .oval{border-color:var(--green)}
+    .placeholder{text-align:center;color:var(--muted);padding:16px}
+    .placeholder .ic{font-size:2.4rem;display:block;margin-bottom:6px}
+    .cam.live .placeholder,.cam.ok .placeholder.hide{display:none}
+    #faceStatus{min-height:1.4em;margin:12px 0 0;font-size:.9rem;font-weight:600;color:var(--muted)}
+    #faceStatus.ok{color:var(--green)} #faceStatus.err{color:var(--warn)}
+    .btn{width:100%;padding:14px;border:0;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;transition:.15s;color:#fff;background:linear-gradient(135deg,var(--red),var(--red2))}
+    .btn:hover{filter:brightness(1.1)} .btn:disabled{opacity:.6;cursor:not-allowed}
+    .btn.ghost{background:#222233;margin-top:12px}
+    .checks{display:grid;gap:12px}
+    .check{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:12px;background:#0b0b14;font-size:.9rem;line-height:1.45;cursor:pointer}
+    .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--red);flex:none}
+    .flash{padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:.92rem}
+    .flash.error{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4);color:#fecaca}
+    .flash.success{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#bbf7d0}
+    .links{text-align:center;margin-top:20px;font-size:.92rem;color:var(--muted)}
+    .links a{color:#fb7185;font-weight:600;text-decoration:none}
+    .links a:hover{text-decoration:underline}
+    .links div+div{margin-top:10px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="logo"><i>&#10003;</i> NexAttend</div>
+      <h1>Student Registration</h1>
+      <p class="sub">Create your account and register your face to access attendance.</p>
     </div>
 
-    <div class="portal-layout">
+    <form class="card" method="POST" action="{{ url_for('register') }}" id="regForm" autocomplete="off">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
 
-        <form id="registrationForm" class="enroll-card">
-
-            <div class="section-heading">
-                <span class="section-number">01</span>
-                <div>
-                    <h2>Personal Information</h2>
-                    <p>Enter your official college details.</p>
-                </div>
+      <!-- Step 1 -->
+      <div class="section">
+        <div class="step"><div class="num">1</div><div><h2>Student details</h2><p>Your personal and college information.</p></div></div>
+        <div class="grid">
+          <div class="full">
+            <label class="lbl" for="name">Full name</label>
+            <input class="input" id="name" name="name" type="text" placeholder="Enter your full name" required>
+          </div>
+          <div>
+            <label class="lbl" for="reg_no">Register / roll number</label>
+            <input class="input" id="reg_no" name="reg_no" type="text" placeholder="Enter your register number" required>
+          </div>
+          <div>
+            <label class="lbl" for="mobile">Mobile number</label>
+            <input class="input" id="mobile" name="mobile" type="tel" placeholder="e.g. +91 9876543210" required>
+          </div>
+          <div class="full">
+            <label class="lbl" for="password">Create password</label>
+            <div class="pw">
+              <input class="input" id="password" name="password" type="password" minlength="8" placeholder="Create a password" required>
+              <button type="button" id="pwToggle">Show</button>
             </div>
+            <div class="hint">Use at least 8 characters.</div>
+          </div>
+        </div>
+      </div>
 
-            <div class="enroll-fields">
+      <!-- Step 2 -->
+      <div class="section">
+        <div class="step"><div class="num">2</div><div><h2>Face registration</h2><p>Required. Only students with a registered face can mark attendance.</p></div></div>
+        <div class="face">
+          <div class="face-head"><b>Face scanner</b><span class="badge" id="badge">CAMERA OFF</span></div>
+          <div class="cam" id="cam">
+            <video id="video" muted playsinline></video>
+            <div class="oval"></div>
+            <div class="placeholder" id="placeholder"><span class="ic">&#128247;</span>Press Start Face Scan, then keep your face inside the oval.</div>
+          </div>
+          <div id="faceStatus"></div>
+          <button type="button" class="btn ghost" id="faceBtn">Start Face Scan</button>
+          <input type="hidden" name="face_descriptor" id="faceDescriptor">
+        </div>
+        <div class="hint" style="margin-top:10px">Your face data is saved with your student record when you submit this form.</div>
+      </div>
 
-                <label>
-                    <span>Full Name *</span>
-                    <input id="studentName" type="text"
-                           placeholder="Your full name"
-                           autocomplete="name" required minlength="2">
-                </label>
+      <!-- Step 3 -->
+      <div class="section">
+        <div class="step"><div class="num">3</div><div><h2>Confirmation</h2><p>Review and confirm your preferences.</p></div></div>
+        <div class="checks">
+          <label class="check">
+            <input type="checkbox" name="biometric_consent" value="yes" required>
+            <span>I consent to my face data being processed and stored for attendance management.</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="whatsapp_opt_in" value="yes">
+            <span>I agree to receive attendance updates and absence notifications through WhatsApp. (optional)</span>
+          </label>
+        </div>
+        <button type="submit" class="btn" style="margin-top:18px" id="submitBtn">Create Account</button>
+      </div>
 
-                <label>
-                    <span>Register Number *</span>
-                    <input id="rollNo" type="text"
-                           placeholder="e.g. 23IT001"
-                           required minlength="3" maxlength="25"
-                           pattern="[A-Za-z0-9/-]+">
-                    <small class="field-hint">Use your official college register number.</small>
-                </label>
+      <div class="links">
+        <div>Already registered? <a href="{{ url_for('login') }}">Login</a></div>
+        <div><a href="{{ url_for('index') }}">&larr; Back to Home</a></div>
+      </div>
+    </form>
+  </div>
 
-                <label>
-                    <span>Mobile Number *</span>
-                    <input id="mobile" type="tel"
-                           placeholder="9876543210"
-                           inputmode="numeric" required>
-                    <small class="field-hint">Enter your 10-digit Indian mobile number.</small>
-                </label>
+  <script>
+  (function () {
+    var SCRIPT_URLS = [
+      "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js",
+      "https://unpkg.com/@vladmandic/face-api@1.7.12/dist/face-api.js"
+    ];
+    var MODEL_URLS = [
+      "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/",
+      "https://unpkg.com/@vladmandic/face-api@1.7.12/model/"
+    ];
 
-                <label>
-                    <span>Create Password *</span>
-                    <input id="password" type="password"
-                           placeholder="Minimum 8 characters"
-                           minlength="8" autocomplete="new-password" required>
-                </label>
+    var video = document.getElementById("video");
+    var cam = document.getElementById("cam");
+    var btn = document.getElementById("faceBtn");
+    var badge = document.getElementById("badge");
+    var statusEl = document.getElementById("faceStatus");
+    var hidden = document.getElementById("faceDescriptor");
+    var placeholder = document.getElementById("placeholder");
+    var form = document.getElementById("regForm");
+    var stream = null, ready = false;
 
-            </div>
+    document.getElementById("pwToggle").addEventListener("click", function () {
+      var p = document.getElementById("password");
+      p.type = p.type === "password" ? "text" : "password";
+      this.textContent = p.type === "password" ? "Show" : "Hide";
+    });
 
-            <div class="enroll-divider"></div>
+    function setStatus(msg, cls) { statusEl.textContent = msg; statusEl.className = cls || ""; }
+    function setBadge(text, cls) { badge.textContent = text; badge.className = "badge " + (cls || ""); }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-            <div class="section-heading">
-                <span class="section-number">02</span>
-                <div>
-                    <h2>Face Enrollment</h2>
-                    <p>Capture your face for attendance verification.</p>
-                </div>
-            </div>
-
-            <div class="face-enroll-box">
-
-                <div class="face-camera-frame">
-
-                    <video id="faceVideo" autoplay muted playsinline></video>
-
-                    <div class="face-camera-overlay" id="faceOverlay">
-                        <div class="face-oval"></div>
-                        <div class="camera-overlay-text">
-                            ALIGN YOUR FACE INSIDE THE OVAL
-                        </div>
-                    </div>
-
-                    <div class="camera-live-label" id="cameraLiveLabel">
-                        <span class="live-dot" id="liveDot"></span>
-                        CAMERA OFF
-                    </div>
-
-                </div>
-
-                <div class="face-status" id="faceStatus">
-                    <span class="status-indicator"></span>
-                    <span id="faceStatusText">
-                        Start the camera to begin face enrollment.
-                    </span>
-                </div>
-
-                <div class="face-buttons">
-                    <button type="button" class="enroll-button"
-                            id="startFaceButton">
-                        ◉ START FACE SCAN
-                    </button>
-
-                    <button type="button" class="enroll-button secondary"
-                            id="retryFaceButton" hidden>
-                        RETRY SCAN
-                    </button>
-                </div>
-
-                <div class="face-success" id="faceSuccess" hidden>
-                    <span class="success-check">✓</span>
-                    <div>
-                        <strong>Face captured successfully</strong>
-                        <p>Your face descriptor is ready for registration.</p>
-                    </div>
-                </div>
-
-                <p class="face-instruction">
-                    Camera permission is required. Use good lighting, remove anything
-                    covering your face, and look directly at the camera.
-                </p>
-
-            </div>
-
-            <div class="enroll-divider"></div>
-
-            <div class="section-heading">
-                <span class="section-number">03</span>
-                <div>
-                    <h2>Privacy & Confirmation</h2>
-                    <p>Confirm how your information will be used.</p>
-                </div>
-            </div>
-
-            <div class="consent-area">
-
-                <label class="enroll-consent">
-                    <input type="checkbox" id="biometricConsent" required>
-                    <span>
-                        I give my consent for my face data to be processed and
-                        stored for NexAttend attendance verification.
-                    </span>
-                </label>
-
-                <label class="enroll-consent">
-                    <input type="checkbox" id="whatsappConsent">
-                    <span>
-                        I agree to receive attendance updates and absence
-                        notifications through WhatsApp.
-                    </span>
-                </label>
-
-            </div>
-
-            <button type="submit" class="complete-registration"
-                    id="registerButton" disabled>
-                CREATE MY ACCOUNT →
-            </button>
-
-            <p class="registration-hint" id="registrationHint">
-                Complete all required fields and capture your face to continue.
-            </p>
-
-            <div class="registration-message" id="registrationMessage"
-                 role="alert"></div>
-
-        </form>
-
-        <aside class="info-card">
-
-            <h3>Registration Guide</h3>
-
-            <div class="info-item">
-                <span class="info-icon">01</span>
-                <div>
-                    <strong>Enter your details</strong>
-                    <p>Use your correct name, register number and mobile number.</p>
-                </div>
-            </div>
-
-            <div class="info-item">
-                <span class="info-icon">02</span>
-                <div>
-                    <strong>Capture your face</strong>
-                    <p>Allow camera access and look directly at the camera.</p>
-                </div>
-            </div>
-
-            <div class="info-item">
-                <span class="info-icon">03</span>
-                <div>
-                    <strong>Confirm your consent</strong>
-                    <p>Review the privacy statement and accept the required consent.</p>
-                </div>
-            </div>
-
-            <div class="info-item">
-                <span class="info-icon">04</span>
-                <div>
-                    <strong>Access your account</strong>
-                    <p>After successful registration, sign in using your register number and password.</p>
-                </div>
-            </div>
-
-            <div class="security-note">
-                <strong>Privacy notice</strong><br>
-                Your registration stores a face descriptor for attendance matching.
-                Face data is sensitive. Only register if you understand and agree
-                to this use.
-            </div>
-
-        </aside>
-
-    </div>
-
-</section>
-
-<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/build/common.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/build/face-api.min.js"></script>
-
-<script>
-(() => {
-    const $ = id => document.getElementById(id);
-
-    const form = $("registrationForm");
-    const video = $("faceVideo");
-    const startButton = $("startFaceButton");
-    const retryButton = $("retryFaceButton");
-    const registerButton = $("registerButton");
-
-    let stream = null;
-    let modelsLoaded = false;
-    let scanning = false;
-    let capturedDescriptor = null;
-
-    const MODEL_URL =
-        "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
-
-    function status(message, type = "") {
-        $("faceStatusText").textContent = message;
-        $("faceStatus").className = "face-status " + type;
+    function loadScript(url) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = url; s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
     }
 
-    function showMessage(message, type) {
-        const box = $("registrationMessage");
-        box.textContent = message;
-        box.className = "registration-message show " + type;
-    }
-
-    function updateButton() {
-        const detailsValid =
-            $("studentName").value.trim().length >= 2 &&
-            /^[A-Za-z0-9/-]{3,25}$/.test($("rollNo").value.trim()) &&
-            /^[6-9][0-9]{9}$/.test($("mobile").value.replace(/\D/g, "").replace(/^91/, "")) &&
-            $("password").value.length >= 8;
-
-        const ready =
-            detailsValid &&
-            capturedDescriptor !== null &&
-            $("biometricConsent").checked;
-
-        registerButton.disabled = !ready;
-
-        $("registrationHint").textContent = ready
-            ? "All required details are ready. You can create your account."
-            : "Complete all required fields and capture your face to continue.";
-    }
-
-    async function loadModels() {
-        if (modelsLoaded) return;
-
-        if (!window.faceapi) {
-            throw new Error(
-                "Face recognition library failed to load. Check your internet connection and refresh."
-            );
+    async function prepare() {
+      if (ready) return;
+      if (!window.faceapi) {
+        var loaded = false;
+        for (var i = 0; i < SCRIPT_URLS.length && !loaded; i++) {
+          try { await loadScript(SCRIPT_URLS[i]); loaded = !!window.faceapi; } catch (e) {}
         }
-
-        status("Loading face recognition models...");
-
-        await Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-
-        modelsLoaded = true;
-    }
-
-    async function stopCamera() {
-        scanning = false;
-
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            stream = null;
-        }
-
-        video.srcObject = null;
-        $("cameraLiveLabel").innerHTML =
-            '<span class="live-dot"></span> CAMERA OFF';
-        $("faceOverlay").classList.remove("scanning");
-    }
-
-    async function startScan() {
-        await stopCamera();
-
-        capturedDescriptor = null;
-        $("faceSuccess").hidden = true;
-        retryButton.hidden = true;
-        startButton.disabled = true;
-        updateButton();
-
+        if (!loaded) throw new Error("script");
+      }
+      var ok = false;
+      for (var j = 0; j < MODEL_URLS.length && !ok; j++) {
         try {
-            if (!navigator.mediaDevices ||
-                !navigator.mediaDevices.getUserMedia) {
-                throw new Error("Camera access requires a secure HTTPS connection.");
-            }
-
-            await loadModels();
-
-            status("Requesting camera permission...");
-
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: "user",
-                    width: { ideal: 640 },
-                    height: { ideal: 480 }
-                },
-                audio: false
-            });
-
-            video.srcObject = stream;
-            await video.play();
-
-            $("cameraLiveLabel").innerHTML =
-                '<span class="live-dot active"></span> CAMERA LIVE';
-
-            $("faceOverlay").classList.add("scanning");
-
-            scanning = true;
-            startButton.disabled = false;
-
-            status("Camera is ready. Position your face inside the oval.");
-
-            detectFace();
-
-        } catch (error) {
-            await stopCamera();
-
-            startButton.disabled = false;
-            retryButton.hidden = false;
-
-            status(error.message || "Unable to start camera.", "error");
-        }
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URLS[j]),
+            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URLS[j]),
+            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URLS[j])
+          ]);
+          ok = true;
+        } catch (e) {}
+      }
+      if (!ok) throw new Error("models");
+      ready = true;
     }
 
-    async function detectFace() {
-        while (scanning && capturedDescriptor === null) {
-            try {
-                if (video.readyState >= 2) {
-                    const result = await faceapi
-                        .detectSingleFace(
-                            video,
-                            new faceapi.TinyFaceDetectorOptions({
-                                inputSize: 320,
-                                scoreThreshold: 0.5
-                            })
-                        )
-                        .withFaceLandmarks()
-                        .withFaceDescriptor();
-
-                    if (result) {
-                        capturedDescriptor =
-                            Array.from(result.descriptor);
-
-                        if (capturedDescriptor.length !== 128) {
-                            throw new Error("Invalid face data. Please scan again.");
-                        }
-
-                        scanning = false;
-
-                        $("faceSuccess").hidden = false;
-                        $("faceOverlay").classList.remove("scanning");
-                        retryButton.hidden = false;
-
-                        status("Face captured successfully.", "success");
-                        updateButton();
-                        await stopCamera();
-                        return;
-                    }
-
-                    status("No face detected. Look directly at the camera.");
-                }
-            } catch (error) {
-                scanning = false;
-                retryButton.hidden = false;
-                startButton.disabled = false;
-                await stopCamera();
-                status(error.message || "Face detection failed.", "error");
-                return;
-            }
-
-            await new Promise(resolve => setTimeout(resolve, 350));
-        }
+    async function getDescriptor() {
+      var r = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+        .withFaceLandmarks().withFaceDescriptor();
+      return r ? Array.from(r.descriptor) : null;
     }
 
-    startButton.addEventListener("click", startScan);
-    retryButton.addEventListener("click", startScan);
+    function stopCamera() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      cam.classList.remove("live");
+    }
 
-    form.querySelectorAll("input").forEach(input => {
-        input.addEventListener("input", updateButton);
-        input.addEventListener("change", updateButton);
+    btn.addEventListener("click", async function () {
+      btn.disabled = true;
+      hidden.value = "";
+      cam.classList.remove("ok");
+      placeholder.classList.remove("hide");
+      try {
+        setStatus("Loading face scanner…");
+        setBadge("LOADING", "on");
+        await prepare();
+
+        setStatus("Starting camera…");
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480 }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        cam.classList.add("live");
+        setBadge("SCANNING", "on");
+        setStatus("Look straight at the camera and hold still…");
+
+        var samples = [];
+        for (var i = 0; i < 20 && samples.length < 3; i++) {
+          var d = await getDescriptor();
+          if (d) { samples.push(d); setStatus("Capturing… " + samples.length + " of 3"); }
+          await sleep(450);
+        }
+        if (samples.length < 2) {
+          stopCamera();
+          setBadge("CAMERA OFF");
+          setStatus("No clear face found. Use good light, face the camera and try again.", "err");
+          btn.textContent = "Try Again";
+        } else {
+          var avg = samples[0].map(function (_, k) {
+            return samples.reduce(function (s, v) { return s + v[k]; }, 0) / samples.length;
+          });
+          hidden.value = JSON.stringify(avg);
+          stopCamera();
+          cam.classList.add("ok");
+          placeholder.classList.add("hide");
+          setBadge("CAPTURED", "done");
+          setStatus("Face captured successfully", "ok");
+          btn.textContent = "Scan Again";
+        }
+      } catch (e) {
+        stopCamera();
+        setBadge("CAMERA OFF");
+        if (e && (e.message === "script" || e.message === "models")) {
+          setStatus("Face scanner could not load. Check your internet connection and refresh the page.", "err");
+        } else {
+          setStatus("Could not start the camera. Allow camera access in your browser and try again.", "err");
+        }
+        btn.textContent = "Start Face Scan";
+      }
+      btn.disabled = false;
     });
 
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-
-        updateButton();
-
-        if (registerButton.disabled) {
-            return;
-        }
-
-        registerButton.disabled = true;
-        registerButton.textContent = "CREATING ACCOUNT...";
-        $("registrationMessage").className = "registration-message";
-
-        const payload = {
-            name: $("studentName").value.trim(),
-            rollNo: $("rollNo").value.trim(),
-            mobile: $("mobile").value.trim(),
-            password: $("password").value,
-            faceDescriptor: capturedDescriptor,
-            consentFace: $("biometricConsent").checked,
-            consentWhatsapp: $("whatsappConsent").checked
-        };
-
-        try {
-            const response = await fetch("/api/register", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    result.message || "Registration could not be completed."
-                );
-            }
-
-            showMessage(
-                "Your account has been created successfully. Redirecting to student login...",
-                "success"
-            );
-
-            registerButton.textContent = "ACCOUNT CREATED ✓";
-
-            await stopCamera();
-
-            setTimeout(() => {
-                window.location.href = "/login";
-            }, 1600);
-
-        } catch (error) {
-            showMessage(error.message, "error");
-            registerButton.textContent = "CREATE MY ACCOUNT →";
-            updateButton();
-        }
+    form.addEventListener("submit", function (e) {
+      if (!hidden.value) {
+        e.preventDefault();
+        setStatus("Please scan your face before creating your account.", "err");
+        cam.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     });
-
-    window.addEventListener("beforeunload", () => {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-        }
-    });
-
-    updateButton();
-})();
-</script>
-
-{% endblock %}
+  })();
+  </script>
+</body>
+</html>
