@@ -1,6 +1,111 @@
-{% extends "base.html" %}{% block content %}
-<div class="dashboard-head"><div><span class="eyebrow">STUDENT PORTAL</span><h1>Welcome, {{ session.name }}</h1><p class="muted">Your face profile is captured during registration. Attendance is recorded when the admin scanner recognizes you.</p></div></div>
-<section class="panel face-panel"><div><h2>Face profile</h2><p class="muted">Your face data is stored with your registration. If you need to update it, contact your administrator.</p><span class="status-pill {{ 'present' if face_registered else 'pending' }}">{{ 'Face registered' if face_registered else 'Face not registered' }}</span></div></section>
-<section class="panel"><h2>WhatsApp attendance alerts</h2><p class="muted">Choose whether your institution may send you attendance-related WhatsApp notifications, including absence alerts.</p><form method="post" action="{{ url_for('update_whatsapp_consent') }}"><label class="consent"><input type="checkbox" name="whatsapp_opt_in" value="yes" {% if whatsapp_opt_in %}checked{% endif %}> I agree to receive attendance-related WhatsApp messages from my institution. I can turn this off at any time.</label><button class="btn" type="submit">Save WhatsApp Preference</button></form></section>
-<section class="panel"><h2>Your attendance</h2>{% if records %}<div class="tablewrap"><table><thead><tr><th>Date</th><th>Time</th><th>Status</th><th>Method</th></tr></thead><tbody>{% for r in records %}<tr><td>{{ r.date }}</td><td>{{ r.time }}</td><td><span class="status-pill present">{{ r.status }}</span></td><td>{{ r.method or '-' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">No attendance records yet. Your record appears after the admin scanner recognizes your face.</p>{% endif %}</section>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard | NexAttend</title>
+  <style>
+    :root{
+      --bg:#07070d; --card:#11111b; --card2:#171724; --line:rgba(255,255,255,.09);
+      --text:#f4f4f8; --muted:#9a9ab0; --red:#e11d48; --red2:#be123c; --green:#22c55e; --warn:#f87171;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+      background:radial-gradient(900px 500px at 10% -10%,rgba(225,29,72,.16),transparent 60%),var(--bg)}
+    .wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+    header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}
+    .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.3rem}
+    .logo i{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--red),var(--red2));display:grid;place-items:center;font-style:normal}
+    .btn{display:inline-block;padding:12px 18px;border:0;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--red),var(--red2))}
+    .btn:hover{filter:brightness(1.12)}
+    .btn.dark{background:#222233}
+    .btn.big{width:100%;text-align:center;padding:16px;font-size:1.05rem}
+    .btn.off{opacity:.5;pointer-events:none}
+    .flash{padding:12px 14px;border-radius:12px;margin-bottom:14px;font-size:.92rem}
+    .flash.error{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4);color:#fecaca}
+    .flash.success{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#bbf7d0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+    .hello h1{margin:0 0 4px;font-size:1.5rem}
+    .hello p{margin:0;color:var(--muted)}
+    .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:700}
+    .pill.ok{background:rgba(34,197,94,.15);color:var(--green)}
+    .pill.no{background:rgba(248,113,113,.15);color:var(--warn)}
+    h2{margin:0 0 12px;font-size:1.1rem}
+    .hint{color:var(--muted);font-size:.85rem;margin:10px 0 0}
+    .check{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:12px;background:#0b0b14;font-size:.9rem;line-height:1.45;cursor:pointer;margin-bottom:12px}
+    .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--red);flex:none}
+    .scroll{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:420px}
+    th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-size:.9rem}
+    th{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.6px}
+    .empty{text-align:center;color:var(--muted);padding:26px 0}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo"><i>&#10003;</i> NexAttend</div>
+    <a class="btn dark" href="{{ url_for('logout') }}">Logout</a>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card hello">
+    <h1>Welcome, {{ session.get('name', 'Student') }}</h1>
+    <p>Register number: {{ session.get('reg_no', '') }}</p>
+    <p style="margin-top:10px">Face profile:
+      {% if face_registered %}<span class="pill ok">Registered</span>{% else %}<span class="pill no">Not registered</span>{% endif %}
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Mark today's attendance</h2>
+    {% if face_registered %}
+      <a class="btn big" href="{{ url_for('student_scan') }}">Mark attendance with face</a>
+      <p class="hint">Your camera will open and compare your face with your registered face.</p>
+    {% else %}
+      <a class="btn big off" href="#">Mark attendance with face</a>
+      <p class="hint">No face is registered for your account. Please contact your admin.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>WhatsApp notifications</h2>
+    <form method="POST" action="{{ url_for('update_whatsapp_consent') }}">
+      <label class="check">
+        <input type="checkbox" name="whatsapp_opt_in" value="yes" {% if whatsapp_opt_in %}checked{% endif %}>
+        <span>Send me attendance updates and absence notifications on WhatsApp.</span>
+      </label>
+      <button class="btn dark" type="submit">Save preference</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>My attendance</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Date</th><th>Time</th><th>Status</th><th>Method</th></tr></thead>
+        <tbody>
+        {% for r in records %}
+          <tr>
+            <td>{{ r.date }}</td>
+            <td>{{ r.time }}</td>
+            <td>{% if r.status == 'Present' %}<span class="pill ok">Present</span>{% else %}<span class="pill no">{{ r.status }}</span>{% endif %}</td>
+            <td>{{ r.method }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">No attendance records yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
